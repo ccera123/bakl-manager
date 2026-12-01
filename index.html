@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAKL Manager – PT PLN ICON PLUS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="js/logo_data.js"></script>
+</head>
+<body>
+
+<!-- ===== HALAMAN LOGIN ===== -->
+<div id="login">
+  <div class="lside">
+    <div class="lside-bg-circles"></div>
+    <div class="lside-content">
+      <span class="plate"><img src="logo.png" alt="PLN Icon Plus"></span>
+      <div class="lside-hero">
+        <h1>Portal Manajemen<br><span class="accent-text">Dokumen BAKL</span></h1>
+        <p class="lside-sub">Divisi Pembangunan & Delivery Layanan</p>
+      </div>
+      <ul class="lside-features">
+        <li><span class="feat-icon">⚡</span><span>Buat dokumen BAKL resmi dengan template standar PLN ICON Plus</span></li>
+        <li><span class="feat-icon">🔄</span><span>Hitung aging PTL otomatis, cukup isi 2 tanggal</span></li>
+        <li><span class="feat-icon">🔍</span><span>Scan & edit BAKL hasil print — whiteout cerdas</span></li>
+        <li><span class="feat-icon">📊</span><span>Dashboard & database seluruh dokumen tersentralisasi</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="lright">
+    <form id="lf">
+      <div class="login-logo-mobile"><img src="logo.png" alt="PLN Icon Plus"></div>
+      <div class="login-header">
+        <h2>Selamat Datang</h2>
+        <div class="mu" id="lmsg">Khusus Tim Administrasi – Pembangunan & Delivery Layanan</div>
+      </div>
+      <div class="form-group">
+        <label for="lu">Username</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input id="lu" placeholder="Masukkan username" required autocomplete="username">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="lp">Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input id="lp" type="password" placeholder="Masukkan password" required autocomplete="current-password">
+        </div>
+      </div>
+      <button class="btn login-btn" type="submit">Masuk ke Portal</button>
+      <div class="err" id="lerr"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <span class="mu" style="font-size:11.5px;">Default: <b>admin</b> / <b>admin123</b></span>
+        <button type="button" id="btnResetPass" class="btn g sm" style="font-size:11px; padding:2px 8px;">Reset Akun</button>
+      </div>
+      <p class="login-footer-note">Bisa login langsung pakai <b>admin</b> / <b>admin123</b> atau klik Reset Akun untuk buat username baru.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== APLIKASI UTAMA ===== -->
+<div id="app" class="hidden">
+
+  <!-- HEADER -->
+  <header>
+    <button id="sidebarToggle" class="sidebar-toggle" title="Toggle sidebar">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="brand">
+      <span class="plate"><img src="logo.png" alt=""></span>
+      <span class="brand-text">
+        <span class="brand-name">BAKL Manager</span>
+        <span class="brand-sub">PT PLN ICON PLUS</span>
+      </span>
+    </span>
+    <div class="header-spacer"></div>
+    <div class="header-actions">
+      <span class="header-user" id="headerUser">
+        <span class="user-avatar" id="userAvatar">A</span>
+        <span id="userLabel"></span>
+      </span>
+      <button class="btn g hbtn" id="theme" title="Ganti tema">🌙</button>
+      <button class="btn g hbtn" id="addUser" title="Tambah pengguna">+ Pengguna</button>
+      <button class="btn d hbtn" id="out">Keluar</button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <nav class="sidenav">
+        <button data-t="dash" class="snav-btn on">
+          <span class="snav-icon">🏠</span>
+          <span class="snav-label">Beranda</span>
+        </button>
+        <button data-t="buat" class="snav-btn">
+          <span class="snav-icon">📝</span>
+          <span class="snav-label">Buat Dokumen</span>
+        </button>
+        <button data-t="scan" class="snav-btn">
+          <span class="snav-icon">✏️</span>
+          <span class="snav-label">Editor Dokumen</span>
+        </button>
+        <button data-t="db" class="snav-btn">
+          <span class="snav-icon">🗂️</span>
+          <span class="snav-label">Arsip Dokumen</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-version">BAKL Manager · v2.1</div>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main id="mainContent">
+
+      <!-- ======= TAB: BERANDA ======= -->
+      <section id="t-dash">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Beranda</h2>
+            <p class="page-sub">Ringkasan aktivitas &amp; statistik dokumen BAKL</p>
+          </div>
+          <button class="btn" id="dashRefresh">↻ Refresh</button>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="dash-stats" id="dashStats">
+          <div class="dash-stat-card c1">
+            <div class="ds-icon">📄</div>
+            <div class="ds-info">
+              <div class="ds-val" id="dsTot">0</div>
+              <div class="ds-label">Total Dokumen</div>
+            </div>
+          </div>
+          <div class="dash-stat-card c2">
+            <div class="ds-icon">✅</div>
+            <div class="ds-info">
+              <div class="ds-val" id="dsBuat">0</div>
+              <div class="ds-label">Dibuat di Sini</div>
+            </div>
+          </div>
+          <div class="dash-stat-card c3">
+            <div class="ds-icon">🔄</div>
+            <div class="ds-info">
+              <div class="ds-val" id="dsEdit">0</div>
+              <div class="ds-label">Hasil Edit Scan</div>
+            </div>
+          </div>
+          <div class="dash-stat-card c4">
+            <div class="ds-icon">📅</div>
+            <div class="ds-info">
+              <div class="ds-val" id="dsBulan">0</div>
+              <div class="ds-label">Bulan Ini</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart + Aktivitas Terbaru -->
+        <div class="dash-grid">
+          <div class="card dash-chart-card">
+            <h3>Dokumen per Bulan (Tahun Ini)</h3>
+            <div class="chart-wrap" id="chartWrap">
+              <canvas id="barChart" height="200"></canvas>
+            </div>
+          </div>
+          <div class="card dash-recent-card">
+            <h3>Aktivitas Terbaru</h3>
+            <div id="dashRecent" class="recent-list"></div>
+          </div>
+        </div>
+
+        <!-- PTL Leaderboard + Quick Actions -->
+        <div class="dash-grid dash-grid-2">
+          <div class="card">
+            <h3>Top PTL Aktif</h3>
+            <div id="dashPTL" class="ptl-list"></div>
+          </div>
+          <div class="card">
+            <h3>Aksi Cepat</h3>
+            <div class="quick-actions">
+              <button class="qa-btn" data-t="buat">
+                <span class="qa-icon">📝</span>
+                <span>Buat BAKL Baru</span>
+              </button>
+              <button class="qa-btn" data-t="scan">
+                <span class="qa-icon">🔍</span>
+                <span>Scan PDF BAKL</span>
+              </button>
+              <button class="qa-btn" data-t="db">
+                <span class="qa-icon">🗄️</span>
+                <span>Lihat Database</span>
+              </button>
+              <button class="qa-btn" id="qaExport">
+                <span class="qa-icon">📤</span>
+                <span>Ekspor Database JSON</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= TAB: BUAT BAKL ======= -->
+      <section id="t-buat" class="hidden">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Buat Dokumen BAKL</h2>
+            <p class="page-sub">Isi formulir di bawah — pratinjau selalu terlihat di sebelah kanan</p>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn y" id="dl" style="font-weight:700">⬇ Download PDF</button>
+            <button class="btn b" id="dlWord" style="font-weight:700" title="Unduh dokumen terisi dalam format Microsoft Word (.doc / .docx)">📄 Download Word (.docx)</button>
+            <button class="btn ok" id="btnSaveBuat" style="font-weight:700" title="Simpan dokumen ini ke Database agar bisa dibuka kembali">💾 Simpan ke Database</button>
+            <a href="sample_docs/Template_BAKL.docx" download="Template_BAKL.docx" class="btn g" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Unduh file master template Word (.docx) asli">📥 Template Asli (.docx)</a>
+            <button class="btn g" id="newDoc">+ Dokumen Baru</button>
+            <span class="mu ok" id="saved"></span>
+          </div>
+        </div>
+
+        <!-- Mobile Segmented View Toggle (<860px) -->
+        <div class="mobile-view-tabs" id="buatMobileTabs">
+          <button type="button" class="mview-btn on" data-view="form">📝 Formulir Data</button>
+          <button type="button" class="mview-btn" data-view="preview">📄 Pratinjau Dokumen</button>
+        </div>
+
+        <div class="grid" id="buatGrid">
+          <div class="form-col" id="buatFormCol">
+
+            <div class="card">
+              <h3>Informasi Dokumen</h3>
+              <label>No PA</label>
+              <input data-k="pa" placeholder="Contoh: A821405000900">
+              <label>Layanan Aktivasi</label>
+              <input data-k="layanan" placeholder="Contoh: IP VPN / Internet Corporate / Metronet">
+              <div class="r2">
+                <div>
+                  <label>Tanggal Dokumen</label>
+                  <input type="date" data-k="docDate">
+                </div>
+                <div class="calc-mini" id="calc-date-preview"></div>
+              </div>
+              <label>Pihak Pertama – Diwakili Oleh (PTL)</label>
+              <input data-k="ptl" list="ptls" placeholder="Nama PTL">
+              <datalist id="ptls"></datalist>
+            </div>
+
+            <div class="card">
+              <h3>Pihak Kedua</h3>
+              <label>Nama Perusahaan</label>
+              <input data-k="kedua.nama" placeholder="PT …">
+              <label>Diwakili Oleh</label>
+              <input data-k="kedua.wakil" placeholder="Nama perwakilan">
+              <label>Jabatan</label>
+              <input data-k="kedua.jab" placeholder="Direktur / Manager …">
+              <label>Alamat Kantor</label>
+              <input data-k="kedua.alamat" placeholder="Jl. …">
+              <label>Nomor Telp & Fax</label>
+              <input data-k="kedua.telp" placeholder="(022) …">
+            </div>
+
+            <div class="card">
+              <h3>Alasan Tertunda <span class="mu">(maks. 3 poin)</span></h3>
+              <label>Alasan 1</label>
+              <input data-k="alasan.0" placeholder="Contoh: Menunggu Jadwal Tescomm Dari User">
+              <label>Alasan 2 <span class="mu">(opsional)</span></label>
+              <input data-k="alasan.1" placeholder="—">
+              <label>Alasan 3 <span class="mu">(opsional)</span></label>
+              <input data-k="alasan.2" placeholder="—">
+            </div>
+
+            <div class="card">
+              <h3>Hitung Aging PTL</h3>
+              <div class="aging-info-banner">
+                <span>💡</span>
+                <span>Isi <b>Create on ICRM</b> + <b>Tgl Upload BAI</b> + <b>Aging</b>, sisanya otomatis dihitung.</span>
+              </div>
+              <div class="aging-inputs" style="margin-top:12px">
+                <div>
+                  <label>Create on ICRM</label>
+                  <input type="date" data-k="create">
+                </div>
+                <div>
+                  <label>Tgl Upload BAI</label>
+                  <input type="date" data-k="upload">
+                </div>
+                <div>
+                  <label>Aging (hari)</label>
+                  <select data-k="aging">
+                    <option value="5">5 hari</option>
+                    <option value="6">6 hari</option>
+                    <option value="7">7 hari</option>
+                  </select>
+                </div>
+              </div>
+              <div class="calc" id="calc"></div>
+            </div>
+
+            <div class="card">
+              <h3>Petugas Lapangan <span class="mu">(opsional)</span></h3>
+              <div id="pt"></div>
+              <button class="btn g" id="addRow" type="button" style="margin-top:8px">+ Tambah Baris</button>
+            </div>
+
+            <div class="card">
+              <h3>TTD &amp; Cap <span class="mu">(background otomatis dihapus → PNG transparan)</span></h3>
+              <div class="sig-grid">
+                <div class="sig-box">
+                  <div class="sig-label">Pihak Pertama – Cap</div>
+                  <div class="row" style="gap:4px">
+                    <label class="file-upload-btn" id="p1cap-label" style="flex:1">
+                      <input type="file" accept="image/*" data-sig="p1cap">
+                      <span>📎 File</span>
+                    </label>
+                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p1cap" title="Gambar Cap Manual">✍️</button>
+                  </div>
+                  <div class="sig-preview" id="prev-p1cap"></div>
+                </div>
+                <div class="sig-box">
+                  <div class="sig-label">Pihak Pertama – TTD</div>
+                  <div class="row" style="gap:4px">
+                    <label class="file-upload-btn" id="p1ttd-label" style="flex:1">
+                      <input type="file" accept="image/*" data-sig="p1ttd">
+                      <span>📎 File</span>
+                    </label>
+                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p1ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
+                  </div>
+                  <div class="sig-preview" id="prev-p1ttd"></div>
+                </div>
+                <div class="sig-box">
+                  <div class="sig-label">Pihak Kedua – Cap</div>
+                  <div class="row" style="gap:4px">
+                    <label class="file-upload-btn" id="p2cap-label" style="flex:1">
+                      <input type="file" accept="image/*" data-sig="p2cap">
+                      <span>📎 File</span>
+                    </label>
+                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p2cap" title="Gambar Cap Manual">✍️</button>
+                  </div>
+                  <div class="sig-preview" id="prev-p2cap"></div>
+                </div>
+                <div class="sig-box">
+                  <div class="sig-label">Pihak Kedua – TTD</div>
+                  <div class="row" style="gap:4px">
+                    <label class="file-upload-btn" id="p2ttd-label" style="flex:1">
+                      <input type="file" accept="image/*" data-sig="p2ttd">
+                      <span>📎 File</span>
+                    </label>
+                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p2ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
+                  </div>
+                  <div class="sig-preview" id="prev-p2ttd"></div>
+                </div>
+              </div>
+              <div class="mu" style="margin-top:8px">TTD otomatis menimpa cap di posisi tengah. Bisa diunggah dari file atau ditulis langsung dengan tangan / mouse.</div>
+            </div>
+
+          </div><!-- /form-col -->
+
+          <!-- PREVIEW PANEL (Sticky & Tetap Terlihat Saat Scroll) -->
+          <div class="pv-wrap">
+            <div class="pv-toolbar">
+              <span class="pv-title">📄 Pratinjau Dokumen A4</span>
+              <div class="pv-actions">
+                <button type="button" class="btn g sm" id="zoomOut" title="Perkecil">➖</button>
+                <span id="zoomVal" class="pv-zoom-val">100%</span>
+                <button type="button" class="btn g sm" id="zoomIn" title="Perbesar">➕</button>
+                <button type="button" class="btn g sm" id="zoomFit" title="Pas Layar">Fit</button>
+              </div>
+            </div>
+            <div class="pv" id="buatPv">
+              <div id="sheet" class="sheet"></div>
+            </div>
+          </div>
+
+        </div><!-- /grid -->
+      </section>
+
+      <!-- ======= TAB: SCAN & EDIT (MINI FOXIT PDF EDITOR) ======= -->
+      <section id="t-scan" class="hidden">
+        <!-- Foxit Ribbon Header & Main Actions -->
+        <div class="foxit-header">
+          <div class="foxit-title-wrap">
+            <span class="foxit-badge">Editor Dokumen</span>
+            <div>
+              <h2 class="page-title" style="font-size:18px;margin:0">Editor Dokumen Scan</h2>
+              <p class="page-sub" style="font-size:11.5px">Seret di area kosong untuk langsung Whiteout · Klik 2x untuk langsung ketik teks</p>
+            </div>
+          </div>
+          <div class="row" style="gap:8px">
+            <label class="btn g sm" style="position:relative;cursor:pointer">
+              <span>📁 Buka File Scan</span>
+              <input type="file" id="pdfIn" accept="application/pdf,image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+            </label>
+            <button class="btn g sm" id="btnOcrHelper" title="Bantuan baca teks dokumen otomatis">⚡ Baca OCR</button>
+            <button class="btn g sm" id="btnEditAgingToggle" title="Hitung Aging PTL Otomatis">⏱ Hitung Aging</button>
+            <button class="btn g sm" id="copyToCreate" title="Salin semua data yang terdeteksi ke formulir Buat BAKL">📋 Salin ke Buat BAKL</button>
+            <button class="btn ok sm" id="btnSaveScan" style="font-weight:700" title="Simpan hasil edit ini ke Database">💾 Simpan ke Database</button>
+            <button class="btn y sm" id="dl2" style="font-weight:700">⬇ Download PDF</button>
+          </div>
+        </div>
+
+        <!-- Foxit Ribbon Toolbar -->
+        <div class="foxit-ribbon">
+          <!-- Tool Selector Buttons -->
+          <div class="foxit-tool-group">
+            <span class="foxit-group-label">Alat Utama</span>
+            <div class="row" style="gap:4px">
+              <button type="button" class="ftool-btn on" data-tool="select" title="Pilih &amp; Geser Elemen (V)">
+                <span class="ftool-icon">↖</span>
+                <span class="ftool-name">Pilih</span>
+              </button>
+              <button type="button" class="ftool-btn" data-tool="whiteout" title="Whiteout: Tutup teks lama dengan warna kertas (W)">
+                <span class="ftool-icon">⬜</span>
+                <span class="ftool-name">Whiteout</span>
+              </button>
+              <button type="button" class="ftool-btn" data-tool="clone" title="Klon Kertas: Cuplik tekstur kertas kosong lalu tempel di atas teks lama (C)">
+                <span class="ftool-icon">📋</span>
+                <span class="ftool-name">Klon Kertas</span>
+              </button>
+              <button type="button" class="ftool-btn" data-tool="pipette" title="Pipet Warna: Ambil warna latar kertas dokumen (I)">
+                <span class="ftool-icon">💧</span>
+                <span class="ftool-name">Pipet</span>
+              </button>
+              <button type="button" class="ftool-btn" data-tool="text" title="Tambah Teks Baru (T)">
+                <span class="ftool-icon">🔤</span>
+                <span class="ftool-name">Teks</span>
+              </button>
+              <button type="button" class="ftool-btn" data-tool="sign" title="Fill &amp; Sign: Bubuhkan Cap &amp; TTD transparan (S)">
+                <span class="ftool-icon">✒️</span>
+                <span class="ftool-name">Cap &amp; TTD</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- History & Edit Actions -->
+          <div class="foxit-tool-group">
+            <span class="foxit-group-label">Riwayat &amp; Aksi</span>
+            <div class="row" style="gap:4px">
+              <button type="button" class="btn g sm" id="btnUndo" title="Urungkan (Ctrl+Z)">↩ Undo</button>
+              <button type="button" class="btn g sm" id="btnRedo" title="Ulangi (Ctrl+Y)">↪ Redo</button>
+              <button type="button" class="btn d sm" id="btnDeleteSelected" title="Hapus elemen terpilih (Del)">🗑 Hapus</button>
+              <button type="button" class="btn g sm" id="btnClearAll" title="Bersihkan semua perubahan">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- Zoom Controls -->
+          <div class="foxit-tool-group">
+            <span class="foxit-group-label">Tampilan</span>
+            <div class="row" style="gap:4px">
+              <button type="button" class="btn g sm" id="zoomOut2" title="Perkecil">➖</button>
+              <span id="zoomVal2" class="pv-zoom-val" style="min-width:38px">100%</span>
+              <button type="button" class="btn g sm" id="zoomIn2" title="Perbesar">➕</button>
+              <button type="button" class="btn g sm" id="zoomFit2" title="Pas Layar">Fit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Foxit Contextual Properties Bar (Muncul sesuai tool/elemen aktif) -->
+        <div class="foxit-prop-bar" id="foxitPropsBar">
+
+          <!-- 1. Properties: Teks -->
+          <div id="propGroupText" class="foxit-prop-row">
+            <div class="fprop-item" style="flex:1;min-width:200px">
+              <label style="margin:0 0 2px">Isi Teks:</label>
+              <input id="propTextInput" placeholder="Ketik teks baru di sini…" style="padding:4px 8px;font-size:12.5px">
+            </div>
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Font:</label>
+              <select id="propFontFamily" style="padding:4px 8px;font-size:12px;width:120px">
+                <option value="Tahoma, sans-serif" selected>Tahoma</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
+                <option value="'Courier New', monospace">Courier New</option>
+              </select>
+            </div>
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Ukuran <span class="mu">(Ctrl+[ / ])</span>:</label>
+              <div class="row" style="gap:2px">
+                <button type="button" class="btn g sm" id="propFsDown" title="Perkecil Font (Ctrl+[)" style="padding:2px 6px">➖</button>
+                <input id="propFontSize" type="number" min="8" max="90" value="25" style="width:52px;padding:3px 4px;font-size:12px;text-align:center">
+                <button type="button" class="btn g sm" id="propFsUp" title="Perbesar Font (Ctrl+])" style="padding:2px 6px">➕</button>
+              </div>
+            </div>
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Gaya:</label>
+              <div class="row" style="gap:2px">
+                <button type="button" class="btn g sm fstyle-btn" id="propBold" title="Tebal / Bold (Ctrl+B)"><b>B</b></button>
+                <button type="button" class="btn g sm fstyle-btn" id="propItalic" title="Miring / Italic (Ctrl+I)"><i>I</i></button>
+                <button type="button" class="btn g sm fstyle-btn" id="propUnderline" title="Garis Bawah / Underline (Ctrl+U)"><u>U</u></button>
+              </div>
+            </div>
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Warna Teks:</label>
+              <input type="color" id="propTextColor" value="#000000" style="width:36px;height:28px;padding:1px;cursor:pointer">
+            </div>
+            <!-- Kemiringan / Rotasi Teks Dokumen Miring -->
+            <div class="fprop-item" style="min-width:140px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                <span>Kemiringan:</span>
+                <span id="propRotateVal" style="color:var(--pr)">0°</span>
+              </div>
+              <input type="range" id="propRotate" min="-15" max="15" step="0.5" value="0" style="padding:0;margin-top:2px">
+            </div>
+            <!-- Opasitas Teks -->
+            <div class="fprop-item" style="min-width:120px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                <span>Opasitas:</span>
+                <span id="propOpacityVal" style="color:var(--pr)">100%</span>
+              </div>
+              <input type="range" id="propOpacity" min="30" max="100" step="5" value="100" style="padding:0;margin-top:2px">
+            </div>
+            <!-- Efek Buram Dokumen Tua -->
+            <div class="fprop-item" style="min-width:130px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                <span>Buram / Blur Tua:</span>
+                <span id="propBlurVal" style="color:var(--pr)">0.0px</span>
+              </div>
+              <input type="range" id="propBlur" min="0" max="2" step="0.1" value="0" style="padding:0;margin-top:2px">
+            </div>
+          </div>
+
+          <!-- 2. Properties: Whiteout & Pipet -->
+          <div id="propGroupWhiteout" class="foxit-prop-row hidden">
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Mode Warna Whiteout:</label>
+              <select id="propWoMode" style="padding:4px 8px;font-size:12px;width:190px">
+                <option value="auto">Auto Warna Kertas Sekitar</option>
+                <option value="pipette">Warna Pipet Terpilih</option>
+                <option value="white">Putih Bersih (#FFFFFF)</option>
+              </select>
+            </div>
+            <div class="fprop-item">
+              <label style="margin:0 0 2px">Warna Kertas:</label>
+              <div class="row" style="gap:6px">
+                <div id="propWoColorPreview" style="width:26px;height:26px;border-radius:4px;border:1px solid var(--bd);background:#FFFFFF"></div>
+                <input type="color" id="propWoColor" value="#FFFFFF" style="width:36px;height:26px;padding:1px;cursor:pointer">
+                <span id="propWoColorCode" class="mu" style="font-family:monospace;font-size:11px">#FFFFFF</span>
+              </div>
+            </div>
+            <div class="fprop-item" style="flex:1">
+              <div class="mu" style="margin-top:14px">💡 <b>Tips:</b> Gunakan <i>Klon Kertas</i> jika latar dokumen berbintik/bergaris agar 100% menyatu.</div>
+            </div>
+          </div>
+
+          <!-- 3. Properties: Klon Kertas (Texture Patch) -->
+          <div id="propGroupClone" class="foxit-prop-row hidden">
+            <div class="fprop-item">
+              <span id="cloneStepStatus" style="font-size:12px;font-weight:700;color:var(--pr)">Langkah 1: Seret mouse di area kertas kosong untuk menyalin tekstur latar</span>
+            </div>
+            <div class="fprop-item">
+              <button type="button" class="btn g sm" id="btnResamplePatch">🔄 Ambil Ulang Sampel Kertas</button>
+            </div>
+            <div class="fprop-item">
+              <div id="clonePatchPreviewWrap" style="display:flex;align-items:center;gap:6px">
+                <span class="mu" style="font-size:11px">Sampel:</span>
+                <canvas id="patchPreviewCv" width="40" height="20" style="border:1px dashed var(--bd);border-radius:2px"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Properties: Fill & Sign (Cap & TTD) - Unified Feature -->
+          <div id="propGroupSign" class="foxit-prop-row hidden">
+            <div class="fprop-item">
+              <label style="margin:0 0 4px;font-weight:700">Tambah Cap / Tanda Tangan:</label>
+              <div class="row" style="gap:6px;align-items:center">
+                <label class="btn g sm" style="position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:5px;background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600" title="Unggah gambar cap atau tanda tangan (latar belakang otomatis dihapus jadi transparan)">
+                  <span>📁 + Unggah File Cap/TTD</span>
+                  <input type="file" id="signUploadCustom" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+                </label>
+                <button type="button" class="btn g sm" id="btnFoxitDrawSig" style="display:inline-flex;align-items:center;gap:5px" title="Buka kanvas gambar untuk membubuhkan tanda tangan langsung pakai jari / mouse">
+                  ✍️ Tulis Tangan Manual
+                </button>
+              </div>
+            </div>
+            <div class="fprop-item" style="min-width:115px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                <span>Skala:</span>
+                <span id="propSignScaleVal" style="color:var(--pr)">100%</span>
+              </div>
+              <input type="range" id="propSignScale" min="20" max="300" step="5" value="100" style="padding:0;margin-top:2px">
+            </div>
+            <div class="fprop-item" style="min-width:115px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                <span>Rotasi:</span>
+                <span id="propSignRotateVal" style="color:var(--pr)">0°</span>
+              </div>
+              <input type="range" id="propSignRotate" min="-180" max="180" step="1" value="0" style="padding:0;margin-top:2px">
+            </div>
+            <div class="fprop-item" style="flex:1">
+              <div class="mu" style="font-size:11.5px;margin-top:2px">💡 <b>Tips:</b> Setelah dibubuhkan, Cap/TTD bisa <b>langsung digeser di kertas</b>, diputar lewat titik atas, atau diubah ukurannya dari sudut.</div>
+            </div>
+          </div>
+
+        </div><!-- /foxit-prop-bar -->
+
+        <!-- Foxit Document Stage (Large View Desk) -->
+        <div class="foxit-stage-wrap">
+          <!-- OCR Extracted Quick Card (Collapsible) -->
+          <div id="foxitOcrDrawer" class="foxit-ocr-drawer hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h4 style="margin:0;font-size:13px">⚡ Hasil Pembacaan Teks (OCR)</h4>
+              <button type="button" class="btn g sm" id="btnCloseOcrDrawer" style="padding:2px 8px">✕ Tutup</button>
+            </div>
+            <div class="mu" style="font-size:11px;margin-bottom:6px">Klik tombol <b>Tempel ke Dokumen</b> untuk meletakkan teks hasil pembacaan langsung di atas kertas:</div>
+            <div id="flds" class="foxit-flds-grid"></div>
+          </div>
+
+          <!-- Hitung Aging Otomatis Card (Collapsible) -->
+          <div id="foxitAgingDrawer" class="foxit-ocr-drawer hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h4 style="margin:0;font-size:13px">⏱ Hitung Aging PTL Otomatis</h4>
+              <button type="button" class="btn g sm" id="btnCloseAgingDrawer" style="padding:2px 8px">✕ Tutup</button>
+            </div>
+            <div class="aging-inputs" style="gap:10px;margin-bottom:8px">
+              <div>
+                <label style="font-size:11px">Create on ICRM</label>
+                <input type="date" id="editAgingCreate" style="padding:5px 8px;font-size:12px">
+              </div>
+              <div>
+                <label style="font-size:11px">Tgl Upload BAI</label>
+                <input type="date" id="editAgingUpload" style="padding:5px 8px;font-size:12px">
+              </div>
+              <div>
+                <label style="font-size:11px">Aging (hari)</label>
+                <select id="editAgingDays" style="padding:5px 8px;font-size:12px">
+                  <option value="5">5 hari</option>
+                  <option value="6">6 hari</option>
+                  <option value="7">7 hari</option>
+                </select>
+              </div>
+            </div>
+            <div class="calc" id="editAgingResult" style="margin-bottom:8px;font-size:12px">Isi Create on ICRM &amp; Tgl Upload BAI untuk menghitung otomatis.</div>
+            <div class="row" style="gap:6px;flex-wrap:wrap" id="editAgingActions">
+              <button type="button" class="btn g sm" data-aging-paste="days" disabled>📌 Tempel Jarak Hari</button>
+              <button type="button" class="btn g sm" data-aging-paste="start" disabled>📌 Tempel Start Date</button>
+              <button type="button" class="btn g sm" data-aging-paste="end" disabled>📌 Tempel End Date</button>
+            </div>
+          </div>
+
+          <!-- Document Canvas Desk -->
+          <div class="foxit-desk" id="foxitDesk">
+            <!-- Empty state banner when no document loaded -->
+            <div id="foxitEmptyState" class="foxit-empty-state">
+              <div class="upload-zone" id="uploadZone" style="max-width:500px;margin:40px auto;background:var(--card)">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Klik atau Seret Dokumen PDF / Foto Scan ke Sini</div>
+                <div class="mu">Format: PDF, JPG, PNG — Halaman 1 akan langsung dibuka di editor Foxit</div>
+                <input type="file" id="pdfInDrop" accept="application/pdf,image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="cvw hidden" id="cvwWrapper">
+              <canvas id="cv"></canvas>
+              <canvas id="ov"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Foxit Status Bar -->
+        <div class="foxit-statusbar">
+          <div id="ocrMsg" class="mu" style="font-size:11.5px">Belum ada dokumen yang dimuat. Buka file PDF atau gambar scan untuk mulai mengedit.</div>
+          <div class="mu" style="font-size:11px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span>⌨️ <b>Ctrl+B/I/U</b> Gaya · <b>Ctrl+[/]</b> Ukuran · <b>W</b> Whiteout · <b>T</b> Teks · <b>Del</b> Hapus</span>
+            <span id="foxitStatusCoord" style="font-family:monospace">Posisi: 0, 0 px</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= TAB: ARSIP DOKUMEN ======= -->
+      <section id="t-db" class="hidden">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Arsip Dokumen</h2>
+            <p class="page-sub">Seluruh dokumen BAKL tersimpan rapi dan dapat dibuka kembali</p>
+          </div>
+          <div class="row">
+            <input id="q" placeholder="🔍 Cari No PA / perusahaan / PTL…" style="max-width:280px">
+            <button class="btn g" id="exp">📤 Ekspor JSON</button>
+          </div>
+        </div>
+
+        <!-- DB Stats -->
+        <div class="stats" id="stats"></div>
+
+        <div class="card">
+          <div class="db-wrap">
+            <table class="db">
+              <tbody id="dbb"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div><!-- /layout -->
+</div><!-- /app -->
+
+<!-- Modal Tulis Tangan Manual (Signature Pad) -->
+<div id="sigPadModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="sigModalTitle" style="margin:0;font-size:15px">✍️ Tulis Tanda Tangan</h3>
+      <button type="button" class="btn-close" id="btnCloseSigPad" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="mu" style="font-size:12px;margin:0 0 8px">Goreskan tanda tangan atau paraf menggunakan sentuhan jari (HP/Tablet) atau mouse (Laptop):</p>
+      <div class="sig-canvas-wrap">
+        <canvas id="sigCanvas" width="460" height="200"></canvas>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <span class="mu" style="font-size:11px">Latar belakang otomatis transparan</span>
+        <button type="button" class="btn g sm" id="btnClearSigCanvas">↺ Hapus Goresan</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn g" id="btnCancelSigPad">Batal</button>
+      <button type="button" class="btn y" id="btnApplySigPad" style="font-weight:700">✓ Gunakan Tanda Tangan</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
