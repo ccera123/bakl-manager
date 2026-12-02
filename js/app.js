@@ -41,27 +41,16 @@ const sha = async s => {
   } catch(e) { return btoa(s); }
 };
 const users = () => JSON.parse(localStorage.getItem('bakl_users')||'[]');
-
-if (!users().length) $('#lmsg').textContent = 'Pertama kali: buat akun admin atau masuk dengan admin / admin123.';
-
-if ($('#btnResetPass')) {
-  $('#btnResetPass').onclick = () => {
-    if (confirm('Reset akun login? Anda bisa membuat akun baru setelah ini.')) {
-      localStorage.removeItem('bakl_users');
-      sessionStorage.removeItem('bakl_s');
-      location.reload();
-    }
-  };
-}
+const ADMIN_USER = 'admincorpoPDL';
+const ADMIN_HASH = '09bcadd1e8d32c58daa13936374e45646c9ffd298f88cab50330357a388af7ab';
 
 $('#lf').onsubmit = async e => {
   e.preventDefault();
   const u = $('#lu').value.trim(), p = $('#lp').value, h = await sha(p), L = users();
-  const isDefaultAdmin = (u.toLowerCase()==='admin' && (p==='admin123'||p==='admin'));
-  if (!L.length) {
-    localStorage.setItem('bakl_users', JSON.stringify([{u,h}]));
-  } else if (!L.find(x=>x.u.toLowerCase()===u.toLowerCase()&&x.h===h) && !isDefaultAdmin) {
-    $('#lerr').textContent = 'Username atau password salah. Coba: admin / admin123 atau klik Reset Akun.';
+  const isMainAdmin = (u === ADMIN_USER && h === ADMIN_HASH);
+  const isLocalUser = L.find(x => x.u === u && x.h === h);
+  if (!isMainAdmin && !isLocalUser) {
+    $('#lerr').textContent = 'Username atau password salah.';
     return;
   }
   sessionStorage.setItem('bakl_s', u);
