@@ -673,10 +673,11 @@
         <div class="page-header">
           <div>
             <h2 class="page-title">Arsip Dokumen</h2>
-            <p class="page-sub">Seluruh dokumen BAKL tersimpan rapi dan dapat dibuka kembali</p>
+            <p class="page-sub">Seluruh dokumen BAKL tersimpan rapi dan dapat dibuka kembali <span id="cloudStatusBadge" class="badge badge-buat" style="margin-left:6px">💾 Penyimpanan Lokal</span></p>
           </div>
           <div class="row">
-            <input id="q" placeholder="🔍 Cari No PA / perusahaan / PTL…" style="max-width:280px">
+            <input id="q" placeholder="🔍 Cari No PA / perusahaan / PTL…" style="max-width:260px">
+            <button class="btn g" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat">☁️ Pengaturan Cloud</button>
             <button class="btn g" id="exp">📤 Ekspor JSON</button>
           </div>
         </div>
@@ -717,6 +718,31 @@
     <div class="modal-footer">
       <button type="button" class="btn g" id="btnCancelSigPad">Batal</button>
       <button type="button" class="btn y" id="btnApplySigPad" style="font-weight:700">✓ Gunakan Tanda Tangan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Pengaturan Cloud Database (Supabase) -->
+<div id="cloudModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:15px">☁️ Sinkronisasi Database Cloud (Supabase)</h3>
+      <button type="button" class="btn-close" id="btnCloseCloud" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="mu" style="font-size:12px;margin:0 0 10px">Hubungkan ke project <b>Supabase</b> (gratis) agar seluruh Arsip Dokumen otomatis tersinkron di semua laptop &amp; browser, serta tidak hilang saat aplikasi di-update.</p>
+      <label for="cloudUrl">Supabase Project URL</label>
+      <input id="cloudUrl" placeholder="https://xxxxxxxxxxxx.supabase.co">
+      <label for="cloudKey">Supabase Anon Public Key</label>
+      <input id="cloudKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…">
+      <div id="cloudMsg" class="mu" style="margin-top:8px;font-size:12px"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn g sm" id="btnCloudPushLocal" title="Unggah semua dokumen lokal saat ini ke Cloud">⬆️ Upload Data Lokal ke Cloud</button>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn g" id="btnCancelCloud">Batal</button>
+        <button type="button" class="btn" id="btnSaveCloud">💾 Simpan &amp; Sinkronkan</button>
+      </div>
     </div>
   </div>
 </div>

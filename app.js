@@ -29,9 +29,178 @@ const idb = new Promise(r => {
 const tx     = async(s,m,f) => { const d=await idb; return new Promise((res,rej)=>{ const t=d.transaction(s,m),o=f(t.objectStore(s)); t.oncomplete=()=>res(o.result); t.onerror=rej; }); };
 const kvGet  = k     => tx('kv','readonly',  s=>s.get(k));
 const kvSet  = (k,v) => tx('kv','readwrite', s=>s.put(v,k));
-const docPut = d     => tx('docs','readwrite',s=>s.put(d));
-const docAll = ()    => tx('docs','readonly', s=>s.getAll());
-const docDel = id    => tx('docs','readwrite',s=>s.delete(id));
+const idbPut = d     => tx('docs','readwrite',s=>s.put(d));
+const idbAll = ()    => tx('docs','readonly', s=>s.getAll());
+const idbDel = id    => tx('docs','readwrite',s=>s.delete(id));
+
+/* ------------------------------------------------------------------ Cloud Database Sync (Supabase) */
+// Isi URL & Anon Key di sini jika ingin semua perangkat otomatis terhubung tanpa input manual
+const CLOUD_DEFAULT = {
+  url: 'https://hyhkilsfupagsrhdrmae.supabase.co',
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh5aGtpbHNmdXBhZ3NyaGRybWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTA2MzEsImV4cCI6MjExMTc2NjYzMX0.0__af7qDauH_fgRskynRfFW9xu-QOPkqDZidPvdg15I'
+};
+
+function getCloudCfg() {
+  if (CLOUD_DEFAULT.url && CLOUD_DEFAULT.anonKey) return CLOUD_DEFAULT;
+  try {
+    const saved = JSON.parse(localStorage.getItem('bakl_cloud') || 'null');
+    if (saved?.url && saved?.anonKey) return saved;
+  } catch (e) {}
+  return null;
+}
+
+function setCloudBadge(state, text) {
+  const b = $('#cloudStatusBadge');
+  if (!b) return;
+  b.textContent = text;
+  b.className = 'badge ' + (state === 'ok' ? 'badge-edit' : 'badge-buat');
+}
+
+async function cloudReq(path, opts = {}) {
+  const cfg = getCloudCfg();
+  if (!cfg) return null;
+  const base = cfg.url.replace(/\/+$/, '');
+  const res = await fetch(`${base}/rest/v1/${path}`, {
+    ...opts,
+    headers: {
+      'apikey': cfg.anonKey,
+      'Authorization': `Bearer ${cfg.anonKey}`,
+      'Content-Type': 'application/json',
+      ...(opts.headers || {})
+    }
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (res.status === 204) return null;
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+async function docPut(d) {
+  await idbPut(d);
+  const cfg = getCloudCfg();
+  if (!cfg) return;
+  try {
+    const payload = { ...d };
+    delete payload.pdf;
+    await cloudReq('bakl_docs', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        id: d.id,
+        updated: d.updated || Date.now(),
+        data: payload
+      })
+    });
+    setCloudBadge('ok', '☁️ Cloud Tersinkron');
+  } catch (err) {
+    console.warn('Cloud docPut error:', err);
+    setCloudBadge('warn', '⚠️ Tersimpan Lokal (Cloud gagal)');
+  }
+}
+
+async function docAll() {
+  const local = await idbAll();
+  const cfg = getCloudCfg();
+  if (!cfg) {
+    setCloudBadge('local', '💾 Penyimpanan Lokal');
+    return local;
+  }
+  try {
+    const rows = await cloudReq('bakl_docs?select=id,updated,data&order=updated.desc');
+    const byId = new Map();
+    local.forEach(d => byId.set(d.id, d));
+    for (const r of (rows || [])) {
+      const doc = r.data || {};
+      doc.id = r.id;
+      doc.updated = r.updated || doc.updated || 0;
+      const cur = byId.get(doc.id);
+      if (!cur || (doc.updated >= (cur.updated || 0))) {
+        if (cur?.pdf && !doc.pdf) doc.pdf = cur.pdf;
+        byId.set(doc.id, doc);
+        await idbPut(doc);
+      }
+    }
+    setCloudBadge('ok', '☁️ Cloud Tersinkron');
+    return [...byId.values()];
+  } catch (err) {
+    console.warn('Cloud docAll error:', err);
+    setCloudBadge('warn', '⚠️ Offline (Mode Lokal)');
+    return local;
+  }
+}
+
+async function docDel(id) {
+  await idbDel(id);
+  const cfg = getCloudCfg();
+  if (!cfg) return;
+  try {
+    await cloudReq(`bakl_docs?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    console.warn('Cloud docDel error:', err);
+  }
+}
+
+/* Cloud Settings Modal Handlers */
+$('#btnCloudCfg')?.addEventListener('click', () => {
+  const cfg = getCloudCfg() || { url: '', anonKey: '' };
+  if ($('#cloudUrl')) $('#cloudUrl').value = cfg.url || '';
+  if ($('#cloudKey')) $('#cloudKey').value = cfg.anonKey || '';
+  if ($('#cloudMsg')) $('#cloudMsg').textContent = '';
+  $('#cloudModal')?.classList.remove('hidden');
+});
+$('#btnCloseCloud')?.addEventListener('click', () => $('#cloudModal')?.classList.add('hidden'));
+$('#btnCancelCloud')?.addEventListener('click', () => $('#cloudModal')?.classList.add('hidden'));
+
+$('#btnSaveCloud')?.addEventListener('click', async () => {
+  const url = ($('#cloudUrl')?.value || '').trim().replace(/\/+$/, '');
+  const anonKey = ($('#cloudKey')?.value || '').trim();
+  const msg = $('#cloudMsg');
+  if (!url || !anonKey) {
+    localStorage.removeItem('bakl_cloud');
+    setCloudBadge('local', '💾 Penyimpanan Lokal');
+    $('#cloudModal')?.classList.add('hidden');
+    renderDB();
+    return;
+  }
+  if (msg) msg.textContent = '⏳ Menguji koneksi ke Supabase…';
+  localStorage.setItem('bakl_cloud', JSON.stringify({ url, anonKey }));
+  try {
+    await cloudReq('bakl_docs?select=id&limit=1');
+    if (msg) msg.innerHTML = '<span class="ok">✓ Terhubung ke Supabase!</span>';
+    await renderDB();
+    await renderDashboard();
+    setTimeout(() => $('#cloudModal')?.classList.add('hidden'), 700);
+  } catch (err) {
+    if (msg) msg.innerHTML = `<span class="err">Gagal terhubung (${esc(err.message)}). Pastikan URL, Key, dan tabel bakl_docs sudah dibuat.</span>`;
+  }
+});
+
+$('#btnCloudPushLocal')?.addEventListener('click', async () => {
+  const cfg = getCloudCfg();
+  const msg = $('#cloudMsg');
+  if (!cfg) {
+    if (msg) msg.innerHTML = '<span class="err">Isi &amp; simpan URL serta Anon Key terlebih dahulu.</span>';
+    return;
+  }
+  if (msg) msg.textContent = '⏳ Mengunggah seluruh data lokal ke Cloud…';
+  try {
+    const local = await idbAll();
+    for (const d of local) {
+      const payload = { ...d };
+      delete payload.pdf;
+      await cloudReq('bakl_docs', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: d.id, updated: d.updated || Date.now(), data: payload })
+      });
+    }
+    if (msg) msg.innerHTML = `<span class="ok">✓ ${local.length} dokumen lokal berhasil disinkronkan ke Cloud!</span>`;
+    await renderDB();
+    await renderDashboard();
+  } catch (err) {
+    if (msg) msg.innerHTML = `<span class="err">Gagal upload: ${esc(err.message)}</span>`;
+  }
+});
 
 /* ------------------------------------------------------------------ Auth */
 const sha = async s => {
