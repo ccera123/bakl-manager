@@ -108,18 +108,29 @@ async function docAll() {
   try {
     const rows = await cloudReq('bakl_docs?select=id,updated,data&order=updated.desc');
     const byId = new Map();
-    local.forEach(d => byId.set(d.id, d));
+    const localMap = new Map(local.map(d => [d.id, d]));
+    const cloudIds = new Set();
+
     for (const r of (rows || [])) {
       const doc = r.data || {};
       doc.id = r.id;
       doc.updated = r.updated || doc.updated || 0;
-      const cur = byId.get(doc.id);
-      if (!cur || (doc.updated >= (cur.updated || 0))) {
-        if (cur?.pdf && !doc.pdf) doc.pdf = cur.pdf;
-        byId.set(doc.id, doc);
+      cloudIds.add(doc.id);
+      const cur = localMap.get(doc.id);
+      if (cur?.pdf && !doc.pdf) doc.pdf = cur.pdf;
+      byId.set(doc.id, doc);
+      if (!cur || doc.updated > (cur.updated || 0)) {
         await idbPut(doc);
       }
     }
+
+    // Jika dokumen dihapus dari Cloud di perangkat lain, hapus juga dari cache lokal
+    for (const l of local) {
+      if (!cloudIds.has(l.id)) {
+        await idbDel(l.id);
+      }
+    }
+
     setCloudBadge('ok', '☁️ Cloud Tersinkron');
     return [...byId.values()];
   } catch (err) {
@@ -137,6 +148,7 @@ async function docDel(id) {
     await cloudReq(`bakl_docs?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
   } catch (err) {
     console.warn('Cloud docDel error:', err);
+    alert('Gagal menghapus dari Cloud: ' + err.message);
   }
 }
 
