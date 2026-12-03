@@ -63,19 +63,65 @@ function setCloudBadge(state, text) {
   if (sub) sub.textContent = state === 'ok' ? 'Sinkronisasi aktif' : 'Klik Setting untuk Cloud';
 }
 
-async function cloudReq(path, opts = {}) {
+const toAuthEmail = u => `${String(u||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_')}@bakl.iconplus.app`;
+const getAuthToken = () => sessionStorage.getItem('bakl_jwt') || '';
+function setAuthTokens(access, refresh) {
+  if (access) sessionStorage.setItem('bakl_jwt', access);
+  if (refresh) sessionStorage.setItem('bakl_refresh', refresh);
+}
+function clearAuthTokens() {
+  sessionStorage.removeItem('bakl_jwt');
+  sessionStorage.removeItem('bakl_refresh');
+}
+
+async function supaAuthReq(endpoint, body, bearerToken = null, method = 'POST') {
   const cfg = getCloudCfg();
   if (!cfg) return null;
   const base = cfg.url.replace(/\/+$/, '');
+  const res = await fetch(`${base}/auth/v1/${endpoint}`, {
+    method,
+    headers: {
+      'apikey': cfg.anonKey,
+      'Authorization': `Bearer ${bearerToken || cfg.anonKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error_description || data.msg || `Auth HTTP ${res.status}`);
+  return data;
+}
+
+async function refreshAuthToken() {
+  const ref = sessionStorage.getItem('bakl_refresh');
+  if (!ref) return false;
+  try {
+    const data = await supaAuthReq('token?grant_type=refresh_token', { refresh_token: ref });
+    if (data?.access_token) {
+      setAuthTokens(data.access_token, data.refresh_token);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+async function cloudReq(path, opts = {}, _retried = false) {
+  const cfg = getCloudCfg();
+  if (!cfg) return null;
+  const base = cfg.url.replace(/\/+$/, '');
+  const token = getAuthToken() || cfg.anonKey;
   const res = await fetch(`${base}/rest/v1/${path}`, {
     ...opts,
     headers: {
       'apikey': cfg.anonKey,
-      'Authorization': `Bearer ${cfg.anonKey}`,
+      'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
       ...(opts.headers || {})
     }
   });
+  if (res.status === 401 && !_retried && await refreshAuthToken()) {
+    return cloudReq(path, opts, true);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (res.status === 204) return null;
   const txt = await res.text();
@@ -341,14 +387,43 @@ $('#lf').onsubmit = async e => {
   e.preventDefault();
   const u = $('#lu').value.trim(), p = $('#lp').value, h = await sha(p), L = users();
   let matchedUser = null;
-  if (u === ADMIN_USER && h === getAdminHash()) {
-    matchedUser = { u, role: 'Admin', active: true };
+
+  if (getCloudCfg()) {
+    try {
+      const authData = await supaAuthReq('token?grant_type=password', { email: toAuthEmail(u), password: p });
+      if (authData?.access_token) {
+        setAuthTokens(authData.access_token, authData.refresh_token);
+      }
+    } catch (authErr) {
+      // Auto-enroll existing admin or migrated accounts into Supabase Auth on valid password
+      const localMatch = L.find(x => x.u === u);
+      const canEnroll = (u === ADMIN_USER && h === getAdminHash()) || (localMatch && localMatch.h === h);
+      if (canEnroll) {
+        try {
+          const signData = await supaAuthReq('signup', {
+            email: toAuthEmail(u),
+            password: p,
+            data: { username: u, role: u === ADMIN_USER ? 'Admin' : (localMatch?.role || 'Staff') }
+          });
+          if (signData?.access_token) setAuthTokens(signData.access_token, signData.refresh_token);
+        } catch (se) {
+          console.warn('Supabase Auth signup info:', se.message);
+        }
+      }
+    }
+  }
+
+  if (u === ADMIN_USER && (h === getAdminHash() || getAuthToken())) {
+    if (h === getAdminHash() || getAuthToken()) {
+      matchedUser = { u, role: 'Admin', active: true };
+    }
   } else {
     const cloudMatch = await cloudGetUser(u);
     const localMatch = L.find(x => x.u === u);
     const candidate = cloudMatch || localMatch;
-    if (candidate && candidate.u === u && candidate.h === h) {
+    if (candidate && candidate.u === u && (candidate.h === h || getAuthToken())) {
       if (candidate.active === false) {
+        clearAuthTokens();
         $('#lerr').textContent = 'Akun Anda telah dinonaktifkan oleh Admin.';
         return;
       }
@@ -356,10 +431,14 @@ $('#lf').onsubmit = async e => {
       const idx = L.findIndex(x => x.u === u);
       if (idx >= 0) L[idx] = candidate; else L.push(candidate);
       localStorage.setItem('bakl_users', JSON.stringify(L));
-      if (!cloudMatch) await cloudSaveUser(candidate);
+      if (!cloudMatch && getAuthToken()) await cloudSaveUser(candidate);
+    } else if (getAuthToken()) {
+      matchedUser = { u, role: 'Staff', active: true };
     }
   }
+
   if (!matchedUser) {
+    clearAuthTokens();
     $('#lerr').textContent = 'Username atau password salah.';
     return;
   }
@@ -368,7 +447,12 @@ $('#lf').onsubmit = async e => {
   start();
 };
 
-$('#out').onclick = () => { sessionStorage.removeItem('bakl_s'); sessionStorage.removeItem('bakl_role'); location.reload(); };
+$('#out').onclick = () => {
+  sessionStorage.removeItem('bakl_s');
+  sessionStorage.removeItem('bakl_role');
+  clearAuthTokens();
+  location.reload();
+};
 
 $('#headerUser')?.addEventListener('click', e => {
   e.stopPropagation();
@@ -438,6 +522,11 @@ $('#npForm')?.addEventListener('submit', async e => {
   const L = users(); L.push(uObj);
   localStorage.setItem('bakl_users', JSON.stringify(L));
   await cloudSaveUser(uObj);
+  if (getCloudCfg()) {
+    try {
+      await supaAuthReq('signup', { email: toAuthEmail(u), password: p, data: { username: u, role } });
+    } catch (se) { console.warn('New profile Auth signup:', se.message); }
+  }
   if (msg) msg.innerHTML = `<span class="ok">✓ Profile "${esc(u)}" (${esc(role)}) berhasil dibuat!</span>`;
   setTimeout(() => {
     $('#newProfileModal')?.classList.add('hidden');
@@ -489,11 +578,16 @@ $('#cpForm')?.addEventListener('submit', async e => {
   }
 
   const newH = await sha(newP);
+  if (getAuthToken()) {
+    try {
+      await supaAuthReq('user', { password: newP }, getAuthToken(), 'PUT');
+    } catch (e) { console.warn('Auth password update:', e.message); }
+  }
   if (isMain) {
     localStorage.setItem('bakl_admin_hash', newH);
   } else {
     const idx = L.findIndex(x => x.u === curUser);
-    if (idx !== -1) { L[idx].h = newH; localStorage.setItem('bakl_users', JSON.stringify(L)); }
+    if (idx !== -1) { L[idx].h = newH; localStorage.setItem('bakl_users', JSON.stringify(L)); await cloudSaveUser(L[idx]); }
   }
   if (msg) msg.innerHTML = '<span class="ok">✓ Password berhasil diperbarui!</span>';
   setTimeout(() => $('#changePassModal')?.classList.add('hidden'), 800);
