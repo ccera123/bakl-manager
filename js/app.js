@@ -263,11 +263,12 @@ const sha = async s => {
 const users = () => JSON.parse(localStorage.getItem('bakl_users')||'[]');
 const ADMIN_USER = 'admincorpoPDL';
 const ADMIN_HASH = '09bcadd1e8d32c58daa13936374e45646c9ffd298f88cab50330357a388af7ab';
+const getAdminHash = () => localStorage.getItem('bakl_admin_hash') || ADMIN_HASH;
 
 $('#lf').onsubmit = async e => {
   e.preventDefault();
   const u = $('#lu').value.trim(), p = $('#lp').value, h = await sha(p), L = users();
-  const isMainAdmin = (u === ADMIN_USER && h === ADMIN_HASH);
+  const isMainAdmin = (u === ADMIN_USER && h === getAdminHash());
   const isLocalUser = L.find(x => x.u === u && x.h === h);
   if (!isMainAdmin && !isLocalUser) {
     $('#lerr').textContent = 'Username atau password salah.';
@@ -279,13 +280,88 @@ $('#lf').onsubmit = async e => {
 
 $('#out').onclick = () => { sessionStorage.removeItem('bakl_s'); location.reload(); };
 
+$('#headerUser')?.addEventListener('click', e => {
+  e.stopPropagation();
+  $('#profileMenu')?.classList.toggle('hidden');
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.profile-menu-wrap')) {
+    $('#profileMenu')?.classList.add('hidden');
+  }
+});
+
 $('#addUser').onclick = async () => {
-  const u = prompt('Username baru:'); if(!u) return;
-  const p = prompt('Password:');      if(!p) return;
+  $('#profileMenu')?.classList.add('hidden');
+  const u = (prompt('Username profil baru:') || '').trim();
+  if (!u) return;
+  if (u === ADMIN_USER || users().some(x => x.u === u)) {
+    alert('Username sudah digunakan.');
+    return;
+  }
+  const p = prompt('Password (min. 8 karakter, huruf besar, kecil & angka):');
+  if (!p) return;
+  if (p.length < 8 || !/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/[0-9]/.test(p)) {
+    alert('Password terlalu lemah! Minimal 8 karakter dan mengandung huruf besar, huruf kecil, serta angka.');
+    return;
+  }
   const L = users(); L.push({u, h: await sha(p)});
   localStorage.setItem('bakl_users', JSON.stringify(L));
-  alert('Pengguna "'+u+'" berhasil ditambahkan.');
+  alert('Profil "' + u + '" berhasil ditambahkan.');
 };
+
+$('#btnChangePass')?.addEventListener('click', () => {
+  $('#profileMenu')?.classList.add('hidden');
+  $('#cpOld').value = '';
+  $('#cpNew').value = '';
+  $('#cpConfirm').value = '';
+  if ($('#cpMsg')) $('#cpMsg').textContent = '';
+  $('#changePassModal')?.classList.remove('hidden');
+});
+$('#btnCloseCp')?.addEventListener('click', () => $('#changePassModal')?.classList.add('hidden'));
+$('#btnCancelCp')?.addEventListener('click', () => $('#changePassModal')?.classList.add('hidden'));
+
+$('#cpForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const curUser = sessionStorage.getItem('bakl_s') || '';
+  const oldP = $('#cpOld').value;
+  const newP = $('#cpNew').value;
+  const cfmP = $('#cpConfirm').value;
+  const msg = $('#cpMsg');
+
+  const oldH = await sha(oldP);
+  const L = users();
+  const isMain = curUser === ADMIN_USER;
+  const validOld = isMain
+    ? (oldH === getAdminHash())
+    : Boolean(L.find(x => x.u === curUser && x.h === oldH));
+
+  if (!validOld) {
+    if (msg) msg.innerHTML = '<span class="err">Password lama salah!</span>';
+    return;
+  }
+  if (newP.length < 8 || !/[A-Z]/.test(newP) || !/[a-z]/.test(newP) || !/[0-9]/.test(newP)) {
+    if (msg) msg.innerHTML = '<span class="err">Password baru minimal 8 karakter dan wajib mengandung huruf besar, huruf kecil, serta angka.</span>';
+    return;
+  }
+  if (newP === oldP) {
+    if (msg) msg.innerHTML = '<span class="err">Password baru tidak boleh sama dengan password lama.</span>';
+    return;
+  }
+  if (newP !== cfmP) {
+    if (msg) msg.innerHTML = '<span class="err">Konfirmasi password tidak cocok.</span>';
+    return;
+  }
+
+  const newH = await sha(newP);
+  if (isMain) {
+    localStorage.setItem('bakl_admin_hash', newH);
+  } else {
+    const idx = L.findIndex(x => x.u === curUser);
+    if (idx !== -1) { L[idx].h = newH; localStorage.setItem('bakl_users', JSON.stringify(L)); }
+  }
+  if (msg) msg.innerHTML = '<span class="ok">✓ Password berhasil diperbarui!</span>';
+  setTimeout(() => $('#changePassModal')?.classList.add('hidden'), 800);
+});
 
 if (sessionStorage.getItem('bakl_s')) start();
 
@@ -1258,11 +1334,12 @@ async function renderDB() {
 
   const stats=$('#stats');
   if(stats){
-    stats.innerHTML=[
-      ['Total Dokumen',   A.length],
-      ['Dibuat di Sini',  A.filter(d=>d.type!=='edit').length],
-      ['Hasil Edit Scan', A.filter(d=>d.type==='edit').length],
-    ].map(([label,val])=>`<div class="stat"><b>${val}</b>${label}</div>`).join('');
+    const statItems = [
+      ['Total Dokumen',   A.length, '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>'],
+      ['Dibuat di Sini',  A.filter(d=>d.type!=='edit').length, '<svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke-width="2.6"/></svg>'],
+      ['Hasil Edit Scan', A.filter(d=>d.type==='edit').length, '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg>'],
+    ];
+    stats.innerHTML=statItems.map(([label,val,ico])=>`<div class="stat"><div class="stat-top"><div><b>${val}</b><span>${label}</span></div><span class="stat-ico">${ico}</span></div></div>`).join('');
   }
 
   const renderRows = (list, isEdit) => list.map(d => `

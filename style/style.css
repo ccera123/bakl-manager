@@ -851,9 +851,11 @@ header {
 }
 
 .page-title {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   margin: 0 0 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .page-sub {
@@ -1804,9 +1806,9 @@ table.db {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--card-sub);
-  border: 1.5px solid var(--bd);
-  border-radius: 14px;
+  background: transparent;
+  border: 1px solid rgba(15, 45, 95, 0.09);
+  border-radius: 8px;
   padding: 6px 11px;
   min-width: 62px;
   cursor: pointer;
@@ -1817,7 +1819,7 @@ table.db {
 
 .ftool-btn:hover {
   background: var(--pr-light);
-  border-color: var(--pr-mid);
+  border-color: rgba(7, 86, 201, 0.25);
 }
 
 .ftool-btn.on {
@@ -1826,6 +1828,57 @@ table.db {
   color: #FFF;
   box-shadow: 0 4px 12px rgba(7, 86, 201, 0.28);
 }
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 190px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--sh-lg);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pdrop-item {
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdrop-item:hover { background: var(--pr-light); color: var(--pr); }
+
+.archive-search-wrap { position: relative; display: flex; align-items: center; }
+.archive-search-ic { position: absolute; left: 11px; width: 15px; height: 15px; color: var(--mu); pointer-events: none; }
+.archive-search-wrap input { padding-left: 34px; border-radius: 999px; }
+
+.stat-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--pr-light);
+  color: var(--pr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.stat:nth-child(2) .stat-ico { background: var(--ok-light); color: var(--ok); }
+.stat:nth-child(3) .stat-ico { background: #F3E8FF; color: #7C3AED; }
 
 .ftool-icon {
   display: inline-flex;

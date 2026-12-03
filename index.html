@@ -74,15 +74,21 @@
     </div>
     <div class="header-spacer"></div>
     <div class="header-actions">
-      <button class="btn g hbtn hbtn-pill" id="addUser" title="Add New User">＋ Add New User</button>
       <button class="btn g hbtn icon-only hbtn-pill" id="dashRefresh" title="Refresh data">↻</button>
-      <span class="header-user" id="headerUser">
-        <span class="user-avatar" id="userAvatar"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg></span>
-        <span class="user-greet">
-          <small>Hallo,</small>
-          <b id="userLabel">Admin</b>
-        </span>
-      </span>
+      <div class="profile-menu-wrap" style="position:relative">
+        <button type="button" class="header-user" id="headerUser" title="Menu Profil &amp; Keamanan">
+          <span class="user-avatar" id="userAvatar"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg></span>
+          <span class="user-greet">
+            <small>Hallo,</small>
+            <b id="userLabel">Admin</b>
+          </span>
+          <span style="font-size:10px;opacity:0.7;margin-left:2px">▾</span>
+        </button>
+        <div class="profile-dropdown hidden" id="profileMenu">
+          <button type="button" class="pdrop-item" id="addUser">＋ New Profile</button>
+          <button type="button" class="pdrop-item" id="btnChangePass">🔑 Change Password</button>
+        </div>
+      </div>
       <button class="btn d hbtn hbtn-pill hbtn-logout" id="out">Log Out</button>
     </div>
   </header>
@@ -312,11 +318,11 @@
             <p class="page-sub">Isi formulir di bawah — pratinjau dokumen langsung terlihat di sebelah kanan</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
-            <button class="btn y" id="dl" style="font-weight:700">⬇ Download PDF</button>
-            <button class="btn b" id="dlWord" style="font-weight:700" title="Unduh dokumen terisi dalam format Microsoft Word (.doc / .docx)">📄 Download Word (.docx)</button>
-            <button class="btn ok" id="btnSaveBuat" style="font-weight:700" title="Simpan dokumen ini ke Database agar bisa dibuka kembali">💾 Simpan ke Database</button>
-            <a href="sample_docs/Template_BAKL.docx" download="Template_BAKL.docx" class="btn g" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Unduh file master template Word (.docx) asli">📥 Template Asli (.docx)</a>
-            <button class="btn g" id="newDoc">+ Dokumen Baru</button>
+            <button class="btn y hbtn-pill" id="dl" style="font-weight:700">⬇ Download PDF</button>
+            <button class="btn b hbtn-pill" id="dlWord" style="font-weight:700" title="Unduh dokumen terisi dalam format Microsoft Word (.doc / .docx)">📄 Download Word (.docx)</button>
+            <button class="btn ok hbtn-pill" id="btnSaveBuat" style="font-weight:700" title="Simpan dokumen ini ke Archive agar bisa dibuka kembali">💾 Simpan ke Database</button>
+            <a href="sample_docs/Template_BAKL.docx" download="Template_BAKL.docx" class="btn g hbtn-pill" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Unduh file master template Word (.docx) asli">📥 Template Asli (.docx)</a>
+            <button class="btn g hbtn-pill" id="newDoc">+ Dokumen Baru</button>
             <span class="mu ok" id="saved"></span>
           </div>
         </div>
@@ -611,7 +617,7 @@
             <!-- Empty state banner when no document loaded -->
             <div id="foxitEmptyState" class="foxit-empty-state">
               <div class="upload-zone" id="uploadZone" style="max-width:500px;margin:40px auto;background:var(--card)">
-                <div class="upload-icon">📄</div>
+                <div class="upload-icon"><svg class="ico" style="width:44px;height:44px;margin:0 auto;color:var(--tx)" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6M8 9h2"/></svg></div>
                 <div class="upload-text">Klik atau Seret Dokumen PDF / Foto Scan ke Sini</div>
                 <div class="mu">Format: PDF, JPG, PNG — Halaman 1 akan langsung dibuka di editor Foxit</div>
                 <input type="file" id="pdfInDrop" accept="application/pdf,image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
@@ -789,9 +795,12 @@
             <p class="page-sub">Seluruh dokumen BAKL tersimpan rapi dan dapat dibuka kembali <span id="cloudStatusBadge" class="badge badge-buat" style="margin-left:6px">💾 Penyimpanan Lokal</span></p>
           </div>
           <div class="row">
-            <input id="q" placeholder="🔍 Cari No PA / perusahaan / PTL…" style="max-width:260px">
-            <button class="btn g" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat">⚙️ Setting Cloud</button>
-            <button class="btn g" id="exp">📤 Ekspor JSON</button>
+            <div class="archive-search-wrap">
+              <svg class="ico archive-search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="q" placeholder="Cari No PA / perusahaan / PTL…" style="max-width:260px">
+            </div>
+            <button class="btn g hbtn-pill" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg> Setting Cloud</button>
+            <button class="btn g hbtn-pill" id="exp"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> Ekspor JSON</button>
           </div>
         </div>
 
@@ -905,6 +914,32 @@
     <div class="modal-footer">
       <button type="button" class="btn" id="btnCloseHelpFoot">Mengerti</button>
     </div>
+  </div>
+</div>
+
+<!-- Modal Change Password (Keamanan Ketat) -->
+<div id="changePassModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:15px">🔑 Change Password</h3>
+      <button type="button" class="btn-close" id="btnCloseCp" aria-label="Tutup">✕</button>
+    </div>
+    <form id="cpForm">
+      <div class="modal-body">
+        <p class="mu" style="font-size:12px;margin:0 0 10px">Wajib masukkan password lama. Password baru minimal <b>8 karakter</b> dan mengandung <b>huruf besar, huruf kecil, serta angka</b>.</p>
+        <label for="cpOld">Password Lama</label>
+        <input id="cpOld" type="password" required autocomplete="current-password" placeholder="Masukkan password saat ini">
+        <label for="cpNew">Password Baru</label>
+        <input id="cpNew" type="password" required autocomplete="new-password" placeholder="Minimal 8 karakter (Huruf besar, kecil &amp; angka)">
+        <label for="cpConfirm">Konfirmasi Password Baru</label>
+        <input id="cpConfirm" type="password" required autocomplete="new-password" placeholder="Ulangi password baru">
+        <div id="cpMsg" class="mu" style="margin-top:8px;font-size:12px"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn g hbtn-pill" id="btnCancelCp">Batal</button>
+        <button type="submit" class="btn hbtn-pill">Simpan Password</button>
+      </div>
+    </form>
   </div>
 </div>
 
