@@ -510,8 +510,17 @@
             <button class="btn g sm hbtn-pill" id="btnEditAgingToggle" title="Hitung Aging PTL Otomatis"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14.5"/></svg> Hitung Aging</button>
             <button class="btn g sm hbtn-pill" id="copyToCreate" title="Salin semua data yang terdeteksi ke formulir New Document">📋 Salin ke New Document</button>
             <button class="btn ok sm hbtn-pill" id="btnSaveScan" style="font-weight:700" title="Simpan hasil edit ini ke Archive">💾 Simpan ke Archive</button>
+            <button class="btn g sm hbtn-pill" id="btnBatchEditor" style="font-weight:700" title="Buat banyak dokumen BAKL sekaligus dengan isi sama dan No PA berbeda">📦 Buat Banyak</button>
             <button class="btn y sm hbtn-pill" id="dl2" style="font-weight:700">⬇ Download PDF</button>
           </div>
+        </div>
+
+        <!-- Mobile Only Notice for Document Editor -->
+        <div class="mobile-editor-notice">
+          <div style="font-size:36px;margin-bottom:8px">💻</div>
+          <h3 style="margin:0 0 6px">Document Editor Khusus Laptop / Desktop</h3>
+          <p class="mu" style="margin:0 0 14px">Fungsi pengeditan dokumen scan hanya berlaku di layar laptop atau desktop. Di HP Anda dapat melihat Dashboard, Archive, serta Review dokumen.</p>
+          <button type="button" class="btn hbtn-pill qa-btn" data-t="db">Buka Archive</button>
         </div>
 
         <!-- Foxit Ribbon Toolbar -->
@@ -574,11 +583,12 @@
         <div class="foxit-workspace">
           <!-- Foxit Document Stage (Large View Desk) -->
           <div class="foxit-stage-wrap">
+          <div class="foxit-drawers-col hidden" id="foxitDrawersCol">
           <!-- OCR Extracted Quick Card (Collapsible) -->
           <div id="foxitOcrDrawer" class="foxit-ocr-drawer hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <h4 style="margin:0;font-size:13px">⚡ Hasil Pembacaan Teks (OCR)</h4>
-              <button type="button" class="btn g sm" id="btnCloseOcrDrawer" style="padding:2px 8px">✕ Tutup</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
+              <h4 style="margin:0;font-size:13px">⚡ Hasil Baca OCR</h4>
+              <button type="button" class="btn g sm" id="btnCloseOcrDrawer" style="padding:2px 8px;white-space:nowrap;flex:none">✕ Tutup</button>
             </div>
             <div class="mu" style="font-size:11px;margin-bottom:6px">Klik tombol <b>Tempel ke Dokumen</b> untuk meletakkan teks hasil pembacaan langsung di atas kertas:</div>
             <div id="flds" class="foxit-flds-grid"></div>
@@ -586,11 +596,11 @@
 
           <!-- Hitung Aging Otomatis Card (Collapsible) -->
           <div id="foxitAgingDrawer" class="foxit-ocr-drawer hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <h4 style="margin:0;font-size:13px">⏱ Hitung Aging PTL Otomatis</h4>
-              <button type="button" class="btn g sm" id="btnCloseAgingDrawer" style="padding:2px 8px">✕ Tutup</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
+              <h4 style="margin:0;font-size:13px">⏱ Hitung Aging PTL</h4>
+              <button type="button" class="btn g sm" id="btnCloseAgingDrawer" style="padding:2px 8px;white-space:nowrap;flex:none">✕ Tutup</button>
             </div>
-            <div class="aging-inputs" style="gap:10px;margin-bottom:8px">
+            <div class="aging-inputs" style="gap:8px;margin-bottom:8px">
               <div>
                 <label style="font-size:11px">Create on ICRM</label>
                 <input type="date" id="editAgingCreate" style="padding:5px 8px;font-size:12px">
@@ -615,6 +625,7 @@
               <button type="button" class="btn g sm" data-aging-paste="end" disabled>📌 Tempel End Date</button>
             </div>
           </div>
+          </div><!-- /foxit-drawers-col -->
 
           <!-- Document Canvas Desk -->
           <div class="foxit-desk" id="foxitDesk">
@@ -1067,6 +1078,53 @@
         <button type="submit" class="btn hbtn-pill">Simpan Password</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation (HP <= 768px) -->
+<nav class="mobile-bottom-nav" id="mobileBottomNav">
+  <button type="button" class="mnav-btn qa-btn" data-t="dash">🏠<span>Dashboard</span></button>
+  <button type="button" class="mnav-btn qa-btn" data-t="db">🗂️<span>Archive</span></button>
+  <button type="button" class="mnav-btn qa-btn" data-t="profile">👤<span>Profile</span></button>
+</nav>
+
+<!-- Modal Review Dokumen (Klik 2x Baris Archive) -->
+<div id="docReviewModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:760px;max-height:90vh;display:flex;flex-direction:column">
+    <div class="modal-header">
+      <h3 id="reviewTitle" style="margin:0;font-size:15px">📄 Review Dokumen BAKL</h3>
+      <button type="button" class="btn-close" id="btnCloseReview" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;flex:1">
+      <div id="reviewMeta" class="mu" style="font-size:12px;margin-bottom:10px"></div>
+      <div id="reviewBody" class="review-preview-wrap"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn g hbtn-pill" id="btnCloseReviewFoot">Tutup</button>
+      <button type="button" class="btn y hbtn-pill" id="btnReviewPdf">⬇ Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Batch Generate Banyak BAKL (Document Editor) -->
+<div id="batchModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:15px">📦 Buat Banyak BAKL (Beda No PA)</h3>
+      <button type="button" class="btn-close" id="btnCloseBatch" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="mu" style="font-size:12px;margin:0 0 10px">Isi dokumen scan tetap sama, hanya elemen teks <b>No PA</b> yang akan diganti otomatis untuk setiap baris lalu diunduh menjadi PDF terpisah.</p>
+      <label for="batchTargetSelect">Pilih Elemen Teks No PA di Dokumen:</label>
+      <select id="batchTargetSelect"></select>
+      <label for="batchPaList">Daftar No PA Baru (1 No PA per baris):</label>
+      <textarea id="batchPaList" rows="6" placeholder="A821405001001&#10;A821405001002&#10;A821405001003"></textarea>
+      <div id="batchProgress" class="mu" style="margin-top:8px;font-size:12px"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn g hbtn-pill" id="btnCancelBatch">Batal</button>
+      <button type="button" class="btn y hbtn-pill" id="btnRunBatch">⬇ Generate &amp; Download Semua PDF</button>
+    </div>
   </div>
 </div>
 

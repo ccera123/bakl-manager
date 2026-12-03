@@ -170,6 +170,17 @@ async function syncCloudLive() {
   if (!getCloudCfg()) return;
   _cloudSyncBusy = true;
   try {
+    // Cek live apakah akun non-admin dinonaktifkan oleh admincorpoPDL
+    if (!isMainAdminUser() && curUser()) {
+      const uCheck = await cloudGetUser(curUser());
+      if (uCheck && uCheck.active === false) {
+        alert('Akun Anda telah dinonaktifkan oleh Admin.');
+        sessionStorage.removeItem('bakl_s');
+        sessionStorage.removeItem('bakl_role');
+        location.reload();
+        return;
+      }
+    }
     const rows = await cloudReq('bakl_docs?select=id,updated&order=updated.desc');
     const docRows = (rows || []).filter(r => !String(r.id).startsWith('__user__') && !String(r.id).startsWith('__sig__'));
     const sig = docRows.map(r => `${r.id}:${r.updated}`).join('|');
@@ -276,6 +287,11 @@ function stampDocMeta(doc) {
   const r = curRole() || 'Admin';
   if (!doc.createdBy) doc.createdBy = u;
   if (!doc.createdRole) doc.createdRole = r;
+  if (doc.createdBy && doc.createdBy !== u) {
+    const prevList = Array.isArray(doc.editedAlsoBy) ? doc.editedAlsoBy : [];
+    if (!prevList.includes(u)) prevList.push(u);
+    doc.editedAlsoBy = prevList;
+  }
   doc.updatedBy = u;
   doc.updatedRole = r;
   if (['Magang', 'PKL'].includes(r) && !doc.approvalStatus) {
@@ -1573,35 +1589,42 @@ async function renderDB() {
   }
 
   const renderAuthor = d => {
-    const u = d.updatedBy || d.createdBy || '—';
-    const r = d.updatedRole || d.createdRole || '';
+    const owner = d.createdBy || d.updatedBy || '—';
+    const r = d.createdRole || d.updatedRole || '';
+    const extraEditors = Array.isArray(d.editedAlsoBy) && d.editedAlsoBy.length
+      ? `<div class="mu" style="font-size:11px;margin-top:2px">Diedit lagi oleh: <b>${esc(d.editedAlsoBy.join(', '))}</b></div>`
+      : '';
     let apv = '';
     if (isNeedsApproval(d)) {
       if (d.approvalStatus === 'approved') apv = ' <span class="approval-badge approved">✓ Approved</span>';
       else if (d.approvalStatus === 'rejected') apv = ' <span class="approval-badge rejected">✕ Ditolak</span>';
       else apv = ' <span class="approval-badge pending">⏳ Pending</span>';
     }
-    return `<span><b>${esc(u)}</b>${r ? ` <span class="badge badge-buat" style="font-size:10px;padding:1px 6px">${esc(r)}</span>` : ''}${apv}</span>`;
+    return `<div><b>${esc(owner)}</b>${r ? ` <span class="badge badge-buat" style="font-size:10px;padding:1px 6px">${esc(r)}</span>` : ''}${apv}${extraEditors}</div>`;
   };
 
   const isAdm = isMainAdminUser();
-  const renderRows = (list, isEdit) => list.map(d => `
-    <tr>
+  const canDeleteDoc = d => isAdm || (d.createdBy === curUser()) || (!d.createdBy && d.updatedBy === curUser());
+  const renderRows = (list, isEdit) => list.map(d => {
+    const editAct = isEdit ? 'open-edit' : 'open';
+    const isRejected = d.approvalStatus === 'rejected';
+    return `
+    <tr data-rowid="${d.id}" style="cursor:pointer" title="Klik 2x untuk Review Dokumen">
       <td>${new Date(d.updated||0).toLocaleString('id-ID')}</td>
       <td><b>${esc(d.pa||'—')}</b></td>
       <td>${esc(d.kedua?.nama||'—')}</td>
       <td>${esc(d.ptl||'—')}</td>
       <td>${renderAuthor(d)}</td>
       <td class="row" style="gap:6px">
-        ${isEdit
-          ? `<button class="btn g sm" data-a="open-edit" data-id="${d.id}">📂 Buka</button>
-             <button class="btn g sm" data-a="pdf" data-id="${d.id}">⬇ PDF</button>`
-          : `<button class="btn g sm" data-a="open" data-id="${d.id}">📂 Buka</button>
-             <button class="btn g sm" data-a="pdf"  data-id="${d.id}">⬇ PDF</button>`}
+        ${isRejected
+          ? `<button class="btn warn sm" style="background:var(--warn);color:#fff" data-a="${editAct}" data-id="${d.id}" title="Perbaiki dokumen yang ditolak">🔧 Perbaiki</button>`
+          : `<button class="btn g sm" data-a="${editAct}" data-id="${d.id}">✏️ Edit</button>`}
+        <button class="btn g sm" data-a="pdf" data-id="${d.id}">⬇ PDF</button>
         ${isAdm && isNeedsApproval(d) ? `<button class="btn ok sm" data-a="approve" data-id="${d.id}" title="Approve">✓</button><button class="btn g sm" data-a="reject" data-id="${d.id}" title="Tolak">✕</button>` : ''}
-        <button class="btn d sm" data-a="del" data-id="${d.id}">🗑</button>
+        ${canDeleteDoc(d) ? `<button class="btn d sm" data-a="del" data-id="${d.id}" title="Hapus (Verifikasi 2 Langkah)">🗑</button>` : ''}
       </td>
-    </tr>`).join('') ||
+    </tr>`;
+  }).join('') ||
     '<tr><td colspan="6" class="mu" style="text-align:center;padding:16px">Belum ada data.</td></tr>';
 
   $('#dbb').innerHTML = `
@@ -1766,7 +1789,12 @@ $('#dbb').onclick = async e => {
   const all=await docAll(), d=all.find(x=>x.id===b.dataset.id);
   if(!d) return;
   if(b.dataset.a==='del'){
-    if(confirm('Hapus dokumen ini dari database?')){ await docDel(d.id); renderDB(); renderDashboard(); }
+    const allowed = isMainAdminUser() || (d.createdBy === curUser()) || (!d.createdBy && d.updatedBy === curUser());
+    if (!allowed) { alert('Anda hanya dapat menghapus dokumen yang dibuat oleh akun Anda sendiri.'); return; }
+    if (!confirm(`Langkah 1/2: Yakin ingin menghapus dokumen "${d.pa || 'Tanpa No PA'}"?`)) return;
+    const step2 = prompt('Verifikasi 2 Langkah:\nKetik HAPUS (huruf besar) untuk menghapus permanen:');
+    if (step2 !== 'HAPUS') { alert('Penghapusan dibatalkan.'); return; }
+    await docDel(d.id); renderDB(); renderDashboard();
   } else if(b.dataset.a==='approve' || b.dataset.a==='reject'){
     if (!isMainAdminUser()) return;
     d.approvalStatus = b.dataset.a === 'approve' ? 'approved' : 'rejected';
@@ -1813,6 +1841,66 @@ $('#dbb').onclick = async e => {
     D=prevD; fill(); render();
   }
 };
+
+/* Double-click row (or tap on mobile) -> Document Review Modal */
+let _reviewDoc = null;
+async function openReviewModal(docId) {
+  const all = await docAll();
+  const d = all.find(x => x.id === docId);
+  if (!d) return;
+  _reviewDoc = d;
+  if ($('#reviewTitle')) $('#reviewTitle').textContent = `📄 Review: ${d.pa || 'Dokumen BAKL'}`;
+  if ($('#reviewMeta')) {
+    const owner = d.createdBy || d.updatedBy || '—';
+    const extra = Array.isArray(d.editedAlsoBy) && d.editedAlsoBy.length ? ` · Diedit lagi oleh: ${d.editedAlsoBy.join(', ')}` : '';
+    $('#reviewMeta').textContent = `Dibuat oleh: ${owner} (${d.createdRole || d.updatedRole || 'Staff'})${extra} · Terakhir disimpan: ${new Date(d.updated||0).toLocaleString('id-ID')}`;
+  }
+  const body = $('#reviewBody');
+  if (body) {
+    if (d.type === 'edit') {
+      body.innerHTML = d.previewDataUrl
+        ? `<img src="${d.previewDataUrl}" alt="Preview BAKL">`
+        : '<div class="mu" style="color:#fff;padding:24px">Pratinjau gambar tidak tersedia.</div>';
+    } else {
+      const prevD = D; D = d; D.sig = { ...SIG, ...d.sig };
+      render();
+      const sheetHtml = $('#sheet')?.innerHTML || '';
+      D = prevD; fill(); render();
+      body.innerHTML = `<div class="sheet" style="transform:scale(0.82);transform-origin:top center;margin-bottom:-180px;text-align:left">${sheetHtml}</div>`;
+    }
+  }
+  $('#docReviewModal')?.classList.remove('hidden');
+}
+
+$('#dbb')?.addEventListener('dblclick', e => {
+  if (e.target.closest('button')) return;
+  const tr = e.target.closest('tr[data-rowid]');
+  if (tr) openReviewModal(tr.dataset.rowid);
+});
+$('#dbb')?.addEventListener('click', e => {
+  if (window.innerWidth > 768 || e.target.closest('button')) return;
+  const tr = e.target.closest('tr[data-rowid]');
+  if (tr) openReviewModal(tr.dataset.rowid);
+});
+$('#btnCloseReview')?.addEventListener('click', () => $('#docReviewModal')?.classList.add('hidden'));
+$('#btnCloseReviewFoot')?.addEventListener('click', () => $('#docReviewModal')?.classList.add('hidden'));
+$('#btnReviewPdf')?.addEventListener('click', async () => {
+  if (!_reviewDoc) return;
+  const d = _reviewDoc;
+  if (d.type === 'edit') {
+    if (d.previewDataUrl) {
+      const pdf = new jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+      pdf.addImage(d.previewDataUrl, 'PNG', 0, 0, 210, 297);
+      pdf.save(d.fname || 'BAKL_EditScan.pdf');
+    }
+  } else {
+    const prevD = D; D = d; D.sig = { ...SIG, ...d.sig };
+    fill(); render();
+    await new Promise(r => setTimeout(r, 100));
+    await makePDF(d);
+    D = prevD; fill(); render();
+  }
+});
 
 
 /* ------------------------------------------------------------------ Draggable Cap & TTD in Preview Sheet */
@@ -3507,6 +3595,12 @@ const OCR_FIELD_ORDER = [
   'dur','st','en'
 ];
 
+function syncDrawersCol() {
+  const ocrHidden = $('#foxitOcrDrawer')?.classList.contains('hidden');
+  const agHidden = $('#foxitAgingDrawer')?.classList.contains('hidden');
+  $('#foxitDrawersCol')?.classList.toggle('hidden', ocrHidden && agHidden);
+}
+
 function renderOcrDrawer() {
   const drawer = $('#foxitOcrDrawer');
   const flds = $('#flds');
@@ -3523,10 +3617,12 @@ function renderOcrDrawer() {
   }).join('');
 
   drawer.classList.remove('hidden');
+  syncDrawersCol();
 }
 
 $('#btnCloseOcrDrawer')?.addEventListener('click', () => {
   $('#foxitOcrDrawer')?.classList.add('hidden');
+  syncDrawersCol();
 });
 
 /* ------------------------------------------------------------------ Edit BAKL Automatic Aging Calculator */
@@ -3566,9 +3662,59 @@ function updateEditAging() {
 
 $('#btnEditAgingToggle')?.addEventListener('click', () => {
   $('#foxitAgingDrawer')?.classList.toggle('hidden');
+  syncDrawersCol();
 });
 $('#btnCloseAgingDrawer')?.addEventListener('click', () => {
   $('#foxitAgingDrawer')?.classList.add('hidden');
+  syncDrawersCol();
+});
+
+/* ------------------------------------------------------------------ Batch Generator (Banyak BAKL Beda No PA) */
+$('#btnBatchEditor')?.addEventListener('click', () => {
+  if (!base) { alert('Buka dokumen scan terlebih dahulu.'); return; }
+  const textEls = foxitElements.filter(el => el.type === 'text');
+  const sel = $('#batchTargetSelect');
+  if (!sel) return;
+  if (!textEls.length) {
+    alert('Tambahkan elemen teks No PA di dokumen terlebih dahulu (atau gunakan Tempel Teks dari OCR), lalu pilih elemen tersebut.');
+    return;
+  }
+  sel.innerHTML = textEls.map((el, i) => `<option value="${el.id}" ${selectedEl?.id === el.id ? 'selected' : ''}>Teks ${i + 1}: "${esc(el.text)}"</option>`).join('');
+  if ($('#batchProgress')) $('#batchProgress').textContent = '';
+  $('#batchModal')?.classList.remove('hidden');
+});
+$('#btnCloseBatch')?.addEventListener('click', () => $('#batchModal')?.classList.add('hidden'));
+$('#btnCancelBatch')?.addEventListener('click', () => $('#batchModal')?.classList.add('hidden'));
+$('#btnRunBatch')?.addEventListener('click', async () => {
+  const targetId = $('#batchTargetSelect')?.value;
+  const targetEl = foxitElements.find(el => el.id === targetId);
+  if (!targetEl) return;
+  const lines = ($('#batchPaList')?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { alert('Masukkan minimal 1 No PA.'); return; }
+
+  const origText = targetEl.text;
+  const prog = $('#batchProgress');
+  const btn = $('#btnRunBatch');
+  if (btn) btn.disabled = true;
+  try {
+    for (let i = 0; i < lines.length; i++) {
+      const pa = lines[i];
+      if (prog) prog.textContent = `⏳ Membuat PDF ${i + 1} / ${lines.length}: ${pa}…`;
+      targetEl.text = pa;
+      renderFoxitDoc();
+      const imgData = cv.toDataURL('image/jpeg', 0.95);
+      const pdf = new jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+      pdf.save(`${clean(pa) || 'BAKL'}_BAKL_EditScan.pdf`);
+      await new Promise(r => setTimeout(r, 250));
+    }
+    if (prog) prog.innerHTML = `<span class="ok">✓ Selesai mengunduh ${lines.length} dokumen BAKL!</span>`;
+  } finally {
+    targetEl.text = origText;
+    renderFoxitDoc();
+    renderFoxitOverlay();
+    if (btn) btn.disabled = false;
+  }
 });
 $('#editAgingCreate')?.addEventListener('input', updateEditAging);
 $('#editAgingUpload')?.addEventListener('input', updateEditAging);

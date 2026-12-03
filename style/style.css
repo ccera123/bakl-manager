@@ -926,13 +926,18 @@ header {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  align-items: center;
 }
-.sig-act-btn {
+.sig-actions .sig-act-btn {
+  margin: 0 !important;
   height: 34px;
+  display: inline-flex !important;
+  align-items: center;
   justify-content: center;
   padding: 0 8px !important;
   font-size: 12px !important;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 :root[data-theme="dark"] .hero-banner {
   background: linear-gradient(120deg, #102847 0%, #153661 60%, #19447A 100%);
@@ -2041,11 +2046,72 @@ table.db {
   overflow: hidden;
 }
 
-.foxit-ocr-drawer {
-  width: 245px;
-  flex: 0 0 245px;
+.foxit-drawers-col {
+  width: 270px;
+  flex: 0 0 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   max-height: 100%;
   overflow-y: auto;
+}
+.foxit-ocr-drawer {
+  width: 100%;
+  flex: none;
+  overflow-y: visible;
+}
+.foxit-prop-side {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+.foxit-prop-side .fprop-item { min-width: 0; width: 100%; }
+.mobile-editor-notice { display: none; }
+.mobile-bottom-nav { display: none; }
+.review-preview-wrap {
+  background: var(--desk-bg);
+  padding: 16px;
+  border-radius: 10px;
+  overflow: auto;
+  text-align: center;
+}
+.review-preview-wrap img { max-width: 100%; height: auto; border-radius: 4px; box-shadow: var(--sh-md); }
+@media (max-width: 768px) {
+  #sidebar, .sidebar-toggle { display: none !important; }
+  header { left: 0 !important; padding: 0 12px; }
+  #mainContent { margin-left: 0 !important; padding-bottom: 76px; }
+  #t-scan .foxit-header, #t-scan .foxit-ribbon, #t-scan .foxit-workspace, #t-scan .foxit-statusbar { display: none !important; }
+  .mobile-editor-notice {
+    display: block;
+    background: var(--card);
+    border: 1px solid var(--bd);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    margin-top: 12px;
+  }
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: 60px;
+    background: var(--nv);
+    z-index: 60;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -2px 12px rgba(0,0,0,.2);
+  }
+  .mnav-btn {
+    border: 0;
+    background: transparent;
+    color: rgba(255,255,255,.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .mnav-btn span { font-size: 11px; font-weight: 600; }
 }
   width: 320px;
   background: var(--card);
