@@ -51,9 +51,16 @@ function getCloudCfg() {
 
 function setCloudBadge(state, text) {
   const b = $('#cloudStatusBadge');
-  if (!b) return;
-  b.textContent = text;
-  b.className = 'badge ' + (state === 'ok' ? 'badge-edit' : 'badge-buat');
+  if (b) {
+    b.textContent = text;
+    b.className = 'badge ' + (state === 'ok' ? 'badge-edit' : 'badge-buat');
+  }
+  const dot = $('#sidebarCloudDot');
+  const title = $('#sidebarCloudTitle');
+  const sub = $('#sidebarCloudSub');
+  if (dot) dot.classList.toggle('ok', state === 'ok');
+  if (title) title.textContent = state === 'ok' ? 'Terhubung ke Cloud' : 'Penyimpanan Lokal';
+  if (sub) sub.textContent = state === 'ok' ? 'Sinkronisasi aktif' : 'Klik Setting untuk Cloud';
 }
 
 async function cloudReq(path, opts = {}) {
@@ -288,7 +295,6 @@ function start() {
   $('#app').classList.remove('hidden');
   const user = sessionStorage.getItem('bakl_s')||'';
   if ($('#userLabel'))  $('#userLabel').textContent  = user;
-  if ($('#userAvatar')) $('#userAvatar').textContent = user.charAt(0).toUpperCase()||'A';
   init();
 }
 
@@ -1013,32 +1019,191 @@ function renderBarChart(all) {
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   const ctx=canvas.getContext('2d');
   ctx.scale(2,2);
-  const pad={top:20,right:16,bottom:36,left:36};
+  const pad={top:22,right:18,bottom:32,left:34};
   const cw=W-pad.left-pad.right, ch=H-pad.top-pad.bottom, maxV=Math.max(...counts,1);
   const isDark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
-  const colorText=isDark?'#94A3B8':'#64748B', colorGrid=isDark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
-  const colorBar1=isDark?'#38BDF8':'#0A6FB7', colorBar2=isDark?'#0EA5E9':'#38A3D1', colorActive='#FFC926';
-  const barW=cw/12, thisM=now.getMonth();
+  const colorText=isDark?'#94A3B8':'#64748B', colorGrid=isDark?'rgba(255,255,255,.07)':'rgba(0,0,0,.06)';
+  const lineCol=isDark?'#38BDF8':'#1E75F0';
+  const thisM=now.getMonth();
 
   ctx.strokeStyle=colorGrid; ctx.lineWidth=1;
   for(let i=0;i<=4;i++){
     const y=pad.top+ch-(i/4)*ch;
     ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(pad.left+cw,y);ctx.stroke();
-    ctx.fillStyle=colorText;ctx.font='10px Plus Jakarta Sans,sans-serif';ctx.textAlign='right';
-    ctx.fillText(Math.round(maxV*i/4),pad.left-5,y+3);
+    ctx.fillStyle=colorText;ctx.font='10px Segoe UI,sans-serif';ctx.textAlign='right';
+    ctx.fillText(Math.round(maxV*i/4),pad.left-6,y+3);
   }
-  counts.forEach((v,i)=>{
-    const x=pad.left+i*barW+barW*.15, bw=barW*.7, bh=(v/maxV)*ch, y=pad.top+ch-bh;
-    const grad=ctx.createLinearGradient(x,y,x,y+bh);
-    grad.addColorStop(0,i===thisM?colorActive:colorBar1);
-    grad.addColorStop(1,i===thisM?'#E5B218':colorBar2);
-    ctx.fillStyle=grad;ctx.beginPath();
-    ctx.roundRect?ctx.roundRect(x,y,bw,bh,[4,4,0,0]):ctx.rect(x,y,bw,bh);
+
+  const pts = counts.map((v,i)=>({
+    x: pad.left + (i/11)*cw,
+    y: pad.top + ch - (v/maxV)*ch,
+    v
+  }));
+
+  // Smooth area fill
+  const areaGrad = ctx.createLinearGradient(0, pad.top, 0, pad.top+ch);
+  areaGrad.addColorStop(0, isDark?'rgba(56,189,248,0.28)':'rgba(30,117,240,0.22)');
+  areaGrad.addColorStop(1, 'rgba(30,117,240,0.0)');
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pad.top+ch);
+  pts.forEach((p,i)=>{
+    if(i===0) ctx.lineTo(p.x,p.y);
+    else {
+      const prev=pts[i-1], cx=(prev.x+p.x)/2;
+      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+    }
+  });
+  ctx.lineTo(pts[pts.length-1].x, pad.top+ch);
+  ctx.closePath();
+  ctx.fillStyle=areaGrad;
+  ctx.fill();
+
+  // Smooth line stroke
+  ctx.beginPath();
+  pts.forEach((p,i)=>{
+    if(i===0) ctx.moveTo(p.x,p.y);
+    else {
+      const prev=pts[i-1], cx=(prev.x+p.x)/2;
+      ctx.bezierCurveTo(cx, prev.y, cx, p.y, p.x, p.y);
+    }
+  });
+  ctx.strokeStyle=lineCol;
+  ctx.lineWidth=2.5;
+  ctx.stroke();
+
+  // Dots & labels
+  pts.forEach((p,i)=>{
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, i===thisM?4.5:3, 0, Math.PI*2);
+    ctx.fillStyle = i===thisM ? '#FFC926' : '#FFFFFF';
     ctx.fill();
-    if(v>0){ctx.fillStyle=i===thisM?colorActive:colorBar1;ctx.font='bold 10px Plus Jakarta Sans,sans-serif';ctx.textAlign='center';ctx.fillText(v,x+bw/2,y-4);}
-    ctx.fillStyle=i===thisM?colorActive:colorText;ctx.font=(i===thisM?'bold ':'')+'10px Plus Jakarta Sans,sans-serif';ctx.textAlign='center';ctx.fillText(BLN[i].slice(0,3),x+bw/2,H-pad.bottom+14);
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if(p.v>0){
+      ctx.fillStyle=isDark?'#E2E8F0':'#1E293B';
+      ctx.font='bold 10px Segoe UI,sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(p.v, p.x, p.y-8);
+    }
+    ctx.fillStyle=i===thisM?lineCol:colorText;
+    ctx.font=(i===thisM?'bold ':'')+'10px Segoe UI,sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(BLN[i].slice(0,3), p.x, H-pad.bottom+14);
   });
 }
+
+// Interactive Auto-Sliding Guide on Dashboard
+const GUIDE_STEPS = [
+  {
+    badge: 'Panduan Penggunaan · Langkah 1 / 4',
+    title: '1. New Document',
+    desc: 'Isi formulir BAKL, hitung aging otomatis, lalu bubuhkan TTD/Cap transparan dan unduh PDF/Word atau simpan ke Archive.',
+    cta: 'Buka New Document →',
+    tab: 'buat'
+  },
+  {
+    badge: 'Panduan Penggunaan · Langkah 2 / 4',
+    title: '2. Document Editor',
+    desc: 'Unggah file PDF/foto scan, seret area kosong untuk langsung Whiteout, klik 2x untuk ketik teks (Ctrl+B/I/U, Ctrl+[/]), lalu unduh PDF.',
+    cta: 'Buka Document Editor →',
+    tab: 'scan'
+  },
+  {
+    badge: 'Panduan Penggunaan · Langkah 3 / 4',
+    title: '3. Archive (Cloud Sync)',
+    desc: 'Seluruh dokumen yang disimpan otomatis masuk ke Archive & tersinkron real-time ke Cloud Supabase agar bisa dibuka dari perangkat mana saja.',
+    cta: 'Buka Archive →',
+    tab: 'db'
+  },
+  {
+    badge: 'Panduan Penggunaan · Langkah 4 / 4',
+    title: '4. Setting & Pengguna',
+    desc: 'Atur koneksi database Cloud di menu Setting atau tambah akun tim melalui tombol + Pengguna di bilah atas.',
+    cta: 'Buka Setting →',
+    tab: 'settings'
+  }
+];
+let guideIdx = 0;
+let guideTimer = null;
+
+function showGuideStep(idx) {
+  guideIdx = (idx + GUIDE_STEPS.length) % GUIDE_STEPS.length;
+  const s = GUIDE_STEPS[guideIdx];
+  if ($('#guideStepBadge')) $('#guideStepBadge').textContent = s.badge;
+  if ($('#guideTitle')) $('#guideTitle').textContent = s.title;
+  if ($('#guideDesc')) $('#guideDesc').textContent = s.desc;
+  const cta = $('#guideCta');
+  if (cta) {
+    cta.textContent = s.cta;
+    cta.dataset.t = s.tab;
+  }
+  $$('.guide-dot').forEach((d, i) => d.classList.toggle('on', i === guideIdx));
+}
+
+function startGuideAuto() {
+  clearInterval(guideTimer);
+  guideTimer = setInterval(() => {
+    if (!$('#t-dash')?.classList.contains('hidden')) {
+      showGuideStep(guideIdx + 1);
+    }
+  }, 4500);
+}
+
+$('#guideDots')?.addEventListener('click', e => {
+  const dot = e.target.closest('.guide-dot');
+  if (!dot) return;
+  showGuideStep(Number(dot.dataset.step));
+  startGuideAuto();
+});
+$('#guidePrev')?.addEventListener('click', () => { showGuideStep(guideIdx - 1); startGuideAuto(); });
+$('#guideNext')?.addEventListener('click', () => { showGuideStep(guideIdx + 1); startGuideAuto(); });
+$('#guideCta')?.addEventListener('click', () => {
+  const t = $('#guideCta')?.dataset.t;
+  if (t === 'settings') {
+    switchTab('db');
+    setTimeout(() => $('#btnCloudCfg')?.click(), 60);
+  } else if (t) {
+    switchTab(t);
+  }
+});
+showGuideStep(0);
+startGuideAuto();
+
+$('#sidebarCloudPill')?.addEventListener('click', () => {
+  switchTab('db');
+  setTimeout(() => $('#btnCloudCfg')?.click(), 60);
+});
+
+document.addEventListener('click', e => {
+  const sw = e.target.closest('.color-swatch');
+  if (!sw) return;
+  const col = sw.dataset.col;
+  const inp = $('#propTextColor');
+  if (inp && col) {
+    inp.value = col;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+
+// Sidebar Settings & Panduan + Global Search
+$('#btnSidebarSettings')?.addEventListener('click', () => {
+  switchTab('db');
+  setTimeout(() => $('#btnCloudCfg')?.click(), 60);
+});
+$('#btnSidebarHelp')?.addEventListener('click', () => {
+  $('#helpModal')?.classList.remove('hidden');
+});
+$('#btnCloseHelp')?.addEventListener('click', () => $('#helpModal')?.classList.add('hidden'));
+$('#btnCloseHelpFoot')?.addEventListener('click', () => $('#helpModal')?.classList.add('hidden'));
+$('#globalSearch')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const val = e.target.value || '';
+    switchTab('db');
+    if ($('#q')) { $('#q').value = val; renderDB(); }
+  }
+});
 
 function renderRecent(all) {
   const el=$('#dashRecent'); if(!el) return;
@@ -3060,7 +3225,7 @@ $('#dl2').onclick = async () => {
   const r=document.documentElement;
   const t=localStorage.getItem('bakl_theme');
   if(t) r.dataset.theme=t;
-  const updateThemeIcon=()=>{ const btn=$('#theme'); if(btn) btn.textContent=r.dataset.theme==='dark'?'☀️':'🌙'; };
+  const updateThemeIcon=()=>{ const btn=$('#theme'); if(btn) btn.classList.toggle('is-dark', r.dataset.theme==='dark'); };
   updateThemeIcon();
   $('#theme').onclick=()=>{
     const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');

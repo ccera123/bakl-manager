@@ -68,21 +68,21 @@
     <button id="sidebarToggle" class="sidebar-toggle" title="Toggle sidebar">
       <span></span><span></span><span></span>
     </button>
-    <span class="brand">
-      <span class="plate"><img src="logo.png" alt=""></span>
-      <span class="brand-text">
-        <span class="brand-name">BAKL Manager</span>
-        <span class="brand-sub">PT PLN ICON PLUS</span>
-      </span>
-    </span>
+    <div class="header-search-wrap">
+      <span class="header-search-icon">🔍</span>
+      <input id="globalSearch" type="search" placeholder="Cari dokumen, Nomor PA, atau nama perusahaan...">
+    </div>
     <div class="header-spacer"></div>
     <div class="header-actions">
-      <span class="header-user" id="headerUser">
-        <span class="user-avatar" id="userAvatar">A</span>
-        <span id="userLabel"></span>
-      </span>
-      <button class="btn g hbtn" id="theme" title="Ganti tema">🌙</button>
       <button class="btn g hbtn" id="addUser" title="Tambah pengguna">+ Pengguna</button>
+      <button class="btn g hbtn icon-only" id="dashRefresh" title="Refresh data">↻</button>
+      <span class="header-user" id="headerUser">
+        <span class="user-avatar" id="userAvatar"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg></span>
+        <span class="user-greet">
+          <small>Hallo,</small>
+          <b id="userLabel">Admin</b>
+        </span>
+      </span>
       <button class="btn d hbtn" id="out">Keluar</button>
     </div>
   </header>
@@ -91,124 +91,225 @@
 
     <!-- SIDEBAR -->
     <aside id="sidebar">
+      <div class="sidebar-brand">
+        <span class="plate"><img src="logo.png" alt="PLN Icon Plus"></span>
+        <span class="brand-text">
+          <span class="brand-name">BAKL Manager</span>
+          <span class="brand-sub">PT PLN ICON PLUS</span>
+        </span>
+      </div>
       <nav class="sidenav">
         <button data-t="dash" class="snav-btn on">
-          <span class="snav-icon">🏠</span>
-          <span class="snav-label">Beranda</span>
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>
+          <span class="snav-label">Dashboard</span>
         </button>
         <button data-t="buat" class="snav-btn">
-          <span class="snav-icon">📝</span>
-          <span class="snav-label">Buat Dokumen</span>
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></span>
+          <span class="snav-label">New Document</span>
         </button>
         <button data-t="scan" class="snav-btn">
-          <span class="snav-icon">✏️</span>
-          <span class="snav-label">Editor Dokumen</span>
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg></span>
+          <span class="snav-label">Document Editor</span>
         </button>
         <button data-t="db" class="snav-btn">
-          <span class="snav-icon">🗂️</span>
-          <span class="snav-label">Arsip Dokumen</span>
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6M8 9h2"/></svg></span>
+          <span class="snav-label">Archive</span>
+        </button>
+
+        <div class="sidenav-divider"></div>
+
+        <button type="button" id="btnSidebarSettings" class="snav-btn">
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></span>
+          <span class="snav-label">Setting</span>
+        </button>
+        <button type="button" id="btnSidebarHelp" class="snav-btn">
+          <span class="snav-icon"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span class="snav-label">Help</span>
         </button>
       </nav>
-      <div class="sidebar-footer">
-        <div class="sidebar-version">BAKL Manager · v2.1</div>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-cloud-pill" id="sidebarCloudPill" title="Status koneksi Cloud Database">
+          <span class="cloud-dot" id="sidebarCloudDot"></span>
+          <span class="cloud-pill-txt">
+            <b id="sidebarCloudTitle">Mode Lokal</b>
+            <small id="sidebarCloudSub">Klik Setting untuk Cloud</small>
+          </span>
+        </div>
+
+        <div class="sidebar-theme-pill">
+          <span class="theme-ic">☀️</span>
+          <button type="button" class="theme-switch-btn" id="theme" title="Ganti tema Terang / Gelap">
+            <span class="theme-knob"></span>
+          </button>
+          <span class="theme-ic">🌙</span>
+        </div>
+
+        <div class="sidebar-promo">
+          <div class="promo-badge">⚡ PLN ICON PLUS</div>
+          <div class="promo-title">Powering a<br>Better Tomorrow</div>
+          <div class="promo-ver">BAKL Manager · v2.1</div>
+        </div>
       </div>
     </aside>
 
     <!-- KONTEN UTAMA -->
     <main id="mainContent">
 
-      <!-- ======= TAB: BERANDA ======= -->
+      <!-- ======= TAB: DASHBOARD ======= -->
       <section id="t-dash">
-        <div class="page-header">
-          <div>
-            <h2 class="page-title">Beranda</h2>
-            <p class="page-sub">Ringkasan aktivitas &amp; statistik dokumen BAKL</p>
+        <!-- Interactive Auto-Sliding Guide Banner -->
+        <div class="hero-banner" id="heroGuide">
+          <div class="hero-content">
+            <div class="hero-guide-top">
+              <span class="hero-pill" id="guideStepBadge">Panduan Penggunaan · Langkah 1 / 4</span>
+              <div class="guide-dots" id="guideDots">
+                <button type="button" class="guide-dot on" data-step="0" title="Langkah 1"></button>
+                <button type="button" class="guide-dot" data-step="1" title="Langkah 2"></button>
+                <button type="button" class="guide-dot" data-step="2" title="Langkah 3"></button>
+                <button type="button" class="guide-dot" data-step="3" title="Langkah 4"></button>
+              </div>
+            </div>
+            <h1 class="hero-title" id="guideTitle">1. New Document</h1>
+            <p class="hero-desc" id="guideDesc">Isi formulir BAKL, hitung aging otomatis, lalu bubuhkan TTD/Cap transparan dan unduh PDF/Word atau simpan ke Archive.</p>
+            <div class="row" style="gap:8px;align-items:center">
+              <button type="button" class="btn hero-cta" id="guideCta" data-t="buat">Buka New Document →</button>
+              <button type="button" class="btn g sm hero-nav-btn" id="guidePrev" title="Sebelumnya">‹</button>
+              <button type="button" class="btn g sm hero-nav-btn" id="guideNext" title="Berikutnya">›</button>
+            </div>
           </div>
-          <button class="btn" id="dashRefresh">↻ Refresh</button>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-doc-illus">
+              <svg viewBox="0 0 180 130" width="180" height="130">
+                <defs>
+                  <linearGradient id="hdGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#EBF3FF"/>
+                  </linearGradient>
+                  <linearGradient id="hdRing" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0756C9" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="#FFD34E" stop-opacity="0.22"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="95" cy="65" r="56" fill="url(#hdRing)"/>
+                <g transform="rotate(-7 90 65)">
+                  <rect x="46" y="16" width="84" height="100" rx="12" fill="url(#hdGrad)" stroke="#B9D8FF" stroke-width="2"/>
+                  <text x="60" y="39" font-family="Segoe UI, sans-serif" font-size="13" font-weight="800" fill="#0756C9">BAKL</text>
+                  <rect x="60" y="50" width="56" height="6" rx="3" fill="#B9D8FF"/>
+                  <rect x="60" y="63" width="46" height="6" rx="3" fill="#D6E8FF"/>
+                  <rect x="60" y="76" width="52" height="6" rx="3" fill="#D6E8FF"/>
+                  <rect x="60" y="89" width="34" height="6" rx="3" fill="#B9D8FF"/>
+                </g>
+                <circle cx="128" cy="88" r="19" fill="#10B981" stroke="#FFFFFF" stroke-width="3"/>
+                <polyline points="120,88 126,94 137,82" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
         </div>
 
         <!-- Stat Cards -->
         <div class="dash-stats" id="dashStats">
           <div class="dash-stat-card c1">
-            <div class="ds-icon">📄</div>
-            <div class="ds-info">
-              <div class="ds-val" id="dsTot">0</div>
-              <div class="ds-label">Total Dokumen</div>
+            <div class="ds-top">
+              <div class="ds-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6M8 9h2"/></svg></div>
+              <div class="ds-info">
+                <div class="ds-val" id="dsTot">0</div>
+                <div class="ds-label">Total Dokumen</div>
+              </div>
             </div>
+            <svg class="ds-wave" viewBox="0 0 120 32" preserveAspectRatio="none"><path d="M0,28 Q20,24 40,26 T80,14 T120,6 L120,32 L0,32 Z" fill="rgba(37,99,235,0.12)"/><path d="M0,28 Q20,24 40,26 T80,14 T120,6" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
           </div>
           <div class="dash-stat-card c2">
-            <div class="ds-icon">✅</div>
-            <div class="ds-info">
-              <div class="ds-val" id="dsBuat">0</div>
-              <div class="ds-label">Dibuat di Sini</div>
+            <div class="ds-top">
+              <div class="ds-icon"><svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke-width="2.6"/></svg></div>
+              <div class="ds-info">
+                <div class="ds-val" id="dsBuat">0</div>
+                <div class="ds-label">Dokumen Dibuat</div>
+              </div>
             </div>
+            <svg class="ds-wave" viewBox="0 0 120 32" preserveAspectRatio="none"><path d="M0,28 Q25,20 50,22 T90,12 T120,5 L120,32 L0,32 Z" fill="rgba(16,185,129,0.12)"/><path d="M0,28 Q25,20 50,22 T90,12 T120,5" fill="none" stroke="#10B981" stroke-width="2"/></svg>
           </div>
           <div class="dash-stat-card c3">
-            <div class="ds-icon">🔄</div>
-            <div class="ds-info">
-              <div class="ds-val" id="dsEdit">0</div>
-              <div class="ds-label">Hasil Edit Scan</div>
+            <div class="ds-top">
+              <div class="ds-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg></div>
+              <div class="ds-info">
+                <div class="ds-val" id="dsEdit">0</div>
+                <div class="ds-label">Dokumen Edit Scan</div>
+              </div>
             </div>
+            <svg class="ds-wave" viewBox="0 0 120 32" preserveAspectRatio="none"><path d="M0,28 Q30,26 55,20 T95,15 T120,8 L120,32 L0,32 Z" fill="rgba(124,58,237,0.12)"/><path d="M0,28 Q30,26 55,20 T95,15 T120,8" fill="none" stroke="#7C3AED" stroke-width="2"/></svg>
           </div>
           <div class="dash-stat-card c4">
-            <div class="ds-icon">📅</div>
-            <div class="ds-info">
-              <div class="ds-val" id="dsBulan">0</div>
-              <div class="ds-label">Bulan Ini</div>
+            <div class="ds-top">
+              <div class="ds-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/><path d="M8 14h2M12 14h2M8 17h2"/></svg></div>
+              <div class="ds-info">
+                <div class="ds-val" id="dsBulan">0</div>
+                <div class="ds-label">Dokumen Bulan Ini</div>
+              </div>
             </div>
+            <svg class="ds-wave" viewBox="0 0 120 32" preserveAspectRatio="none"><path d="M0,28 Q25,24 50,18 T95,14 T120,6 L120,32 L0,32 Z" fill="rgba(245,158,11,0.14)"/><path d="M0,28 Q25,24 50,18 T95,14 T120,6" fill="none" stroke="#F59E0B" stroke-width="2"/></svg>
           </div>
         </div>
 
         <!-- Chart + Aktivitas Terbaru -->
         <div class="dash-grid">
           <div class="card dash-chart-card">
-            <h3>Dokumen per Bulan (Tahun Ini)</h3>
+            <div class="card-head-row">
+              <h3>Grafik Dokumen</h3>
+              <span class="mu" style="font-size:12px">Tahun Berjalan</span>
+            </div>
             <div class="chart-wrap" id="chartWrap">
               <canvas id="barChart" height="200"></canvas>
             </div>
           </div>
           <div class="card dash-recent-card">
-            <h3>Aktivitas Terbaru</h3>
+            <div class="card-head-row">
+              <h3>Aktivitas Terbaru</h3>
+              <button type="button" class="link-btn qa-btn" data-t="db">Lihat Semua →</button>
+            </div>
             <div id="dashRecent" class="recent-list"></div>
           </div>
         </div>
 
-        <!-- PTL Leaderboard + Quick Actions -->
+        <!-- Akses Cepat + PTL Aktif -->
         <div class="dash-grid dash-grid-2">
           <div class="card">
-            <h3>Top PTL Aktif</h3>
-            <div id="dashPTL" class="ptl-list"></div>
-          </div>
-          <div class="card">
-            <h3>Aksi Cepat</h3>
-            <div class="quick-actions">
+            <h3>Akses Cepat</h3>
+            <div class="quick-actions quick-actions-4">
               <button class="qa-btn" data-t="buat">
-                <span class="qa-icon">📝</span>
-                <span>Buat BAKL Baru</span>
+                <span class="qa-icon c1"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></span>
+                <span class="qa-txt"><b>New Document</b><small>Generate BAKL</small></span>
               </button>
               <button class="qa-btn" data-t="scan">
-                <span class="qa-icon">🔍</span>
-                <span>Scan PDF BAKL</span>
+                <span class="qa-icon c3"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg></span>
+                <span class="qa-txt"><b>Document Editor</b><small>Edit PDF &amp; Scan</small></span>
               </button>
               <button class="qa-btn" data-t="db">
-                <span class="qa-icon">🗄️</span>
-                <span>Lihat Database</span>
+                <span class="qa-icon c2"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg></span>
+                <span class="qa-txt"><b>Archive</b><small>Kelola Arsip</small></span>
               </button>
               <button class="qa-btn" id="qaExport">
-                <span class="qa-icon">📤</span>
-                <span>Ekspor Database JSON</span>
+                <span class="qa-icon c4"><svg class="ico" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke-width="2.6"/></svg></span>
+                <span class="qa-txt"><b>Ekspor JSON</b><small>Backup Data</small></span>
               </button>
             </div>
+          </div>
+          <div class="card">
+            <div class="card-head-row">
+              <h3>PTL Aktif</h3>
+              <button type="button" class="link-btn qa-btn" data-t="db">Lihat Semua →</button>
+            </div>
+            <div id="dashPTL" class="ptl-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- ======= TAB: BUAT BAKL ======= -->
+      <!-- ======= TAB: NEW DOCUMENT ======= -->
       <section id="t-buat" class="hidden">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Buat Dokumen BAKL</h2>
-            <p class="page-sub">Isi formulir di bawah — pratinjau selalu terlihat di sebelah kanan</p>
+            <h2 class="page-title">New Document</h2>
+            <p class="page-sub">Isi formulir di bawah — pratinjau dokumen langsung terlihat di sebelah kanan</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
             <button class="btn y" id="dl" style="font-weight:700">⬇ Download PDF</button>
@@ -309,45 +410,45 @@
               <div class="sig-grid">
                 <div class="sig-box">
                   <div class="sig-label">Pihak Pertama – Cap</div>
-                  <div class="row" style="gap:4px">
-                    <label class="file-upload-btn" id="p1cap-label" style="flex:1">
+                  <div class="sig-actions">
+                    <label class="file-upload-btn sig-act-btn" id="p1cap-label">
                       <input type="file" accept="image/*" data-sig="p1cap">
                       <span>📎 File</span>
                     </label>
-                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p1cap" title="Gambar Cap Manual">✍️</button>
+                    <button type="button" class="btn g sm btn-draw-sig sig-act-btn" data-draw="p1cap" title="Gambar Cap Manual">✍️ Tulis</button>
                   </div>
                   <div class="sig-preview" id="prev-p1cap"></div>
                 </div>
                 <div class="sig-box">
                   <div class="sig-label">Pihak Pertama – TTD</div>
-                  <div class="row" style="gap:4px">
-                    <label class="file-upload-btn" id="p1ttd-label" style="flex:1">
+                  <div class="sig-actions">
+                    <label class="file-upload-btn sig-act-btn" id="p1ttd-label">
                       <input type="file" accept="image/*" data-sig="p1ttd">
                       <span>📎 File</span>
                     </label>
-                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p1ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
+                    <button type="button" class="btn g sm btn-draw-sig sig-act-btn" data-draw="p1ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
                   </div>
                   <div class="sig-preview" id="prev-p1ttd"></div>
                 </div>
                 <div class="sig-box">
                   <div class="sig-label">Pihak Kedua – Cap</div>
-                  <div class="row" style="gap:4px">
-                    <label class="file-upload-btn" id="p2cap-label" style="flex:1">
+                  <div class="sig-actions">
+                    <label class="file-upload-btn sig-act-btn" id="p2cap-label">
                       <input type="file" accept="image/*" data-sig="p2cap">
                       <span>📎 File</span>
                     </label>
-                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p2cap" title="Gambar Cap Manual">✍️</button>
+                    <button type="button" class="btn g sm btn-draw-sig sig-act-btn" data-draw="p2cap" title="Gambar Cap Manual">✍️ Tulis</button>
                   </div>
                   <div class="sig-preview" id="prev-p2cap"></div>
                 </div>
                 <div class="sig-box">
                   <div class="sig-label">Pihak Kedua – TTD</div>
-                  <div class="row" style="gap:4px">
-                    <label class="file-upload-btn" id="p2ttd-label" style="flex:1">
+                  <div class="sig-actions">
+                    <label class="file-upload-btn sig-act-btn" id="p2ttd-label">
                       <input type="file" accept="image/*" data-sig="p2ttd">
                       <span>📎 File</span>
                     </label>
-                    <button type="button" class="btn g sm btn-draw-sig" data-draw="p2ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
+                    <button type="button" class="btn g sm btn-draw-sig sig-act-btn" data-draw="p2ttd" title="Tulis Tangan TTD">✍️ Tulis</button>
                   </div>
                   <div class="sig-preview" id="prev-p2ttd"></div>
                 </div>
@@ -381,9 +482,9 @@
         <!-- Foxit Ribbon Header & Main Actions -->
         <div class="foxit-header">
           <div class="foxit-title-wrap">
-            <span class="foxit-badge">Editor Dokumen</span>
+            <span class="foxit-badge">Document Editor</span>
             <div>
-              <h2 class="page-title" style="font-size:18px;margin:0">Editor Dokumen Scan</h2>
+              <h2 class="page-title" style="font-size:18px;margin:0">Document Editor</h2>
               <p class="page-sub" style="font-size:11.5px">Seret di area kosong untuk langsung Whiteout · Klik 2x untuk langsung ketik teks</p>
             </div>
           </div>
@@ -456,146 +557,10 @@
           </div>
         </div>
 
-        <!-- Foxit Contextual Properties Bar (Muncul sesuai tool/elemen aktif) -->
-        <div class="foxit-prop-bar" id="foxitPropsBar">
-
-          <!-- 1. Properties: Teks -->
-          <div id="propGroupText" class="foxit-prop-row">
-            <div class="fprop-item" style="flex:1;min-width:200px">
-              <label style="margin:0 0 2px">Isi Teks:</label>
-              <input id="propTextInput" placeholder="Ketik teks baru di sini…" style="padding:4px 8px;font-size:12.5px">
-            </div>
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Font:</label>
-              <select id="propFontFamily" style="padding:4px 8px;font-size:12px;width:120px">
-                <option value="Tahoma, sans-serif" selected>Tahoma</option>
-                <option value="Arial, sans-serif">Arial</option>
-                <option value="'Times New Roman', serif">Times New Roman</option>
-                <option value="'Courier New', monospace">Courier New</option>
-              </select>
-            </div>
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Ukuran <span class="mu">(Ctrl+[ / ])</span>:</label>
-              <div class="row" style="gap:2px">
-                <button type="button" class="btn g sm" id="propFsDown" title="Perkecil Font (Ctrl+[)" style="padding:2px 6px">➖</button>
-                <input id="propFontSize" type="number" min="8" max="90" value="25" style="width:52px;padding:3px 4px;font-size:12px;text-align:center">
-                <button type="button" class="btn g sm" id="propFsUp" title="Perbesar Font (Ctrl+])" style="padding:2px 6px">➕</button>
-              </div>
-            </div>
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Gaya:</label>
-              <div class="row" style="gap:2px">
-                <button type="button" class="btn g sm fstyle-btn" id="propBold" title="Tebal / Bold (Ctrl+B)"><b>B</b></button>
-                <button type="button" class="btn g sm fstyle-btn" id="propItalic" title="Miring / Italic (Ctrl+I)"><i>I</i></button>
-                <button type="button" class="btn g sm fstyle-btn" id="propUnderline" title="Garis Bawah / Underline (Ctrl+U)"><u>U</u></button>
-              </div>
-            </div>
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Warna Teks:</label>
-              <input type="color" id="propTextColor" value="#000000" style="width:36px;height:28px;padding:1px;cursor:pointer">
-            </div>
-            <!-- Kemiringan / Rotasi Teks Dokumen Miring -->
-            <div class="fprop-item" style="min-width:140px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
-                <span>Kemiringan:</span>
-                <span id="propRotateVal" style="color:var(--pr)">0°</span>
-              </div>
-              <input type="range" id="propRotate" min="-15" max="15" step="0.5" value="0" style="padding:0;margin-top:2px">
-            </div>
-            <!-- Opasitas Teks -->
-            <div class="fprop-item" style="min-width:120px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
-                <span>Opasitas:</span>
-                <span id="propOpacityVal" style="color:var(--pr)">100%</span>
-              </div>
-              <input type="range" id="propOpacity" min="30" max="100" step="5" value="100" style="padding:0;margin-top:2px">
-            </div>
-            <!-- Efek Buram Dokumen Tua -->
-            <div class="fprop-item" style="min-width:130px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
-                <span>Buram / Blur Tua:</span>
-                <span id="propBlurVal" style="color:var(--pr)">0.0px</span>
-              </div>
-              <input type="range" id="propBlur" min="0" max="2" step="0.1" value="0" style="padding:0;margin-top:2px">
-            </div>
-          </div>
-
-          <!-- 2. Properties: Whiteout & Pipet -->
-          <div id="propGroupWhiteout" class="foxit-prop-row hidden">
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Mode Warna Whiteout:</label>
-              <select id="propWoMode" style="padding:4px 8px;font-size:12px;width:190px">
-                <option value="auto">Auto Warna Kertas Sekitar</option>
-                <option value="pipette">Warna Pipet Terpilih</option>
-                <option value="white">Putih Bersih (#FFFFFF)</option>
-              </select>
-            </div>
-            <div class="fprop-item">
-              <label style="margin:0 0 2px">Warna Kertas:</label>
-              <div class="row" style="gap:6px">
-                <div id="propWoColorPreview" style="width:26px;height:26px;border-radius:4px;border:1px solid var(--bd);background:#FFFFFF"></div>
-                <input type="color" id="propWoColor" value="#FFFFFF" style="width:36px;height:26px;padding:1px;cursor:pointer">
-                <span id="propWoColorCode" class="mu" style="font-family:monospace;font-size:11px">#FFFFFF</span>
-              </div>
-            </div>
-            <div class="fprop-item" style="flex:1">
-              <div class="mu" style="margin-top:14px">💡 <b>Tips:</b> Gunakan <i>Klon Kertas</i> jika latar dokumen berbintik/bergaris agar 100% menyatu.</div>
-            </div>
-          </div>
-
-          <!-- 3. Properties: Klon Kertas (Texture Patch) -->
-          <div id="propGroupClone" class="foxit-prop-row hidden">
-            <div class="fprop-item">
-              <span id="cloneStepStatus" style="font-size:12px;font-weight:700;color:var(--pr)">Langkah 1: Seret mouse di area kertas kosong untuk menyalin tekstur latar</span>
-            </div>
-            <div class="fprop-item">
-              <button type="button" class="btn g sm" id="btnResamplePatch">🔄 Ambil Ulang Sampel Kertas</button>
-            </div>
-            <div class="fprop-item">
-              <div id="clonePatchPreviewWrap" style="display:flex;align-items:center;gap:6px">
-                <span class="mu" style="font-size:11px">Sampel:</span>
-                <canvas id="patchPreviewCv" width="40" height="20" style="border:1px dashed var(--bd);border-radius:2px"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4. Properties: Fill & Sign (Cap & TTD) - Unified Feature -->
-          <div id="propGroupSign" class="foxit-prop-row hidden">
-            <div class="fprop-item">
-              <label style="margin:0 0 4px;font-weight:700">Tambah Cap / Tanda Tangan:</label>
-              <div class="row" style="gap:6px;align-items:center">
-                <label class="btn g sm" style="position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:5px;background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600" title="Unggah gambar cap atau tanda tangan (latar belakang otomatis dihapus jadi transparan)">
-                  <span>📁 + Unggah File Cap/TTD</span>
-                  <input type="file" id="signUploadCustom" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
-                </label>
-                <button type="button" class="btn g sm" id="btnFoxitDrawSig" style="display:inline-flex;align-items:center;gap:5px" title="Buka kanvas gambar untuk membubuhkan tanda tangan langsung pakai jari / mouse">
-                  ✍️ Tulis Tangan Manual
-                </button>
-              </div>
-            </div>
-            <div class="fprop-item" style="min-width:115px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
-                <span>Skala:</span>
-                <span id="propSignScaleVal" style="color:var(--pr)">100%</span>
-              </div>
-              <input type="range" id="propSignScale" min="20" max="300" step="5" value="100" style="padding:0;margin-top:2px">
-            </div>
-            <div class="fprop-item" style="min-width:115px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
-                <span>Rotasi:</span>
-                <span id="propSignRotateVal" style="color:var(--pr)">0°</span>
-              </div>
-              <input type="range" id="propSignRotate" min="-180" max="180" step="1" value="0" style="padding:0;margin-top:2px">
-            </div>
-            <div class="fprop-item" style="flex:1">
-              <div class="mu" style="font-size:11.5px;margin-top:2px">💡 <b>Tips:</b> Setelah dibubuhkan, Cap/TTD bisa <b>langsung digeser di kertas</b>, diputar lewat titik atas, atau diubah ukurannya dari sudut.</div>
-            </div>
-          </div>
-
-        </div><!-- /foxit-prop-bar -->
-
-        <!-- Foxit Document Stage (Large View Desk) -->
-        <div class="foxit-stage-wrap">
+        <!-- Foxit Workspace: Canvas Stage + Right Properties Panel -->
+        <div class="foxit-workspace">
+          <!-- Foxit Document Stage (Large View Desk) -->
+          <div class="foxit-stage-wrap">
           <!-- OCR Extracted Quick Card (Collapsible) -->
           <div id="foxitOcrDrawer" class="foxit-ocr-drawer hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -658,6 +623,145 @@
           </div>
         </div>
 
+          <!-- Right Properties Panel (Properti Alat) -->
+          <aside class="foxit-prop-bar foxit-prop-side" id="foxitPropsBar">
+            <div class="prop-panel-head">
+              <span class="prop-panel-title">✏️ Properti Alat</span>
+            </div>
+
+            <!-- 1. Properties: Teks -->
+            <div id="propGroupText" class="foxit-prop-row">
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Isi Teks:</label>
+                <input id="propTextInput" placeholder="Ketik teks baru di sini…" style="padding:6px 10px;font-size:12.5px">
+              </div>
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Font:</label>
+                <select id="propFontFamily" style="padding:6px 8px;font-size:12px">
+                  <option value="Tahoma, sans-serif" selected>Tahoma</option>
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="'Times New Roman', serif">Times New Roman</option>
+                  <option value="'Courier New', monospace">Courier New</option>
+                </select>
+              </div>
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Ukuran <span class="mu">(Ctrl+[ / ])</span>:</label>
+                <div class="row" style="gap:4px">
+                  <button type="button" class="btn g sm" id="propFsDown" title="Perkecil Font (Ctrl+[)" style="padding:4px 8px">➖</button>
+                  <input id="propFontSize" type="number" min="8" max="90" value="25" style="width:58px;padding:4px;font-size:12px;text-align:center">
+                  <button type="button" class="btn g sm" id="propFsUp" title="Perbesar Font (Ctrl+])" style="padding:4px 8px">➕</button>
+                </div>
+              </div>
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Gaya:</label>
+                <div class="row" style="gap:4px">
+                  <button type="button" class="btn g sm fstyle-btn" id="propBold" title="Tebal / Bold (Ctrl+B)"><b>B</b></button>
+                  <button type="button" class="btn g sm fstyle-btn" id="propItalic" title="Miring / Italic (Ctrl+I)"><i>I</i></button>
+                  <button type="button" class="btn g sm fstyle-btn" id="propUnderline" title="Garis Bawah / Underline (Ctrl+U)"><u>U</u></button>
+                </div>
+              </div>
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Warna Teks:</label>
+                <div class="row" style="gap:6px;align-items:center">
+                  <button type="button" class="color-swatch" data-col="#000000" style="background:#000000" title="Hitam"></button>
+                  <button type="button" class="color-swatch" data-col="#0F6CBD" style="background:#0F6CBD" title="Biru"></button>
+                  <button type="button" class="color-swatch" data-col="#DC2626" style="background:#DC2626" title="Merah"></button>
+                  <button type="button" class="color-swatch" data-col="#16A34A" style="background:#16A34A" title="Hijau"></button>
+                  <input type="color" id="propTextColor" value="#000000" style="width:32px;height:26px;padding:1px;cursor:pointer">
+                </div>
+              </div>
+              <div class="fprop-item">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                  <span>Kemiringan / Rotasi:</span>
+                  <span id="propRotateVal" style="color:var(--pr)">0°</span>
+                </div>
+                <input type="range" id="propRotate" min="-15" max="15" step="0.5" value="0" style="padding:0;margin-top:4px">
+              </div>
+              <div class="fprop-item">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                  <span>Opasitas:</span>
+                  <span id="propOpacityVal" style="color:var(--pr)">100%</span>
+                </div>
+                <input type="range" id="propOpacity" min="30" max="100" step="5" value="100" style="padding:0;margin-top:4px">
+              </div>
+              <div class="fprop-item">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                  <span>Buram / Blur Tua:</span>
+                  <span id="propBlurVal" style="color:var(--pr)">0.0px</span>
+                </div>
+                <input type="range" id="propBlur" min="0" max="2" step="0.1" value="0" style="padding:0;margin-top:4px">
+              </div>
+            </div>
+
+            <!-- 2. Properties: Whiteout & Pipet -->
+            <div id="propGroupWhiteout" class="foxit-prop-row hidden">
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Mode Warna Whiteout:</label>
+                <select id="propWoMode" style="padding:6px 8px;font-size:12px">
+                  <option value="auto">Auto Warna Kertas Sekitar</option>
+                  <option value="pipette">Warna Pipet Terpilih</option>
+                  <option value="white">Putih Bersih (#FFFFFF)</option>
+                </select>
+              </div>
+              <div class="fprop-item">
+                <label style="margin:0 0 4px">Warna Kertas:</label>
+                <div class="row" style="gap:6px">
+                  <div id="propWoColorPreview" style="width:26px;height:26px;border-radius:4px;border:1px solid var(--bd);background:#FFFFFF"></div>
+                  <input type="color" id="propWoColor" value="#FFFFFF" style="width:36px;height:26px;padding:1px;cursor:pointer">
+                  <span id="propWoColorCode" class="mu" style="font-family:monospace;font-size:11px">#FFFFFF</span>
+                </div>
+              </div>
+              <div class="fprop-item">
+                <div class="mu" style="font-size:11.5px">💡 Gunakan <i>Klon Kertas</i> jika latar dokumen berbintik/bergaris agar 100% menyatu.</div>
+              </div>
+            </div>
+
+            <!-- 3. Properties: Klon Kertas -->
+            <div id="propGroupClone" class="foxit-prop-row hidden">
+              <div class="fprop-item">
+                <span id="cloneStepStatus" style="font-size:12px;font-weight:700;color:var(--pr)">Langkah 1: Seret mouse di area kertas kosong untuk menyalin tekstur latar</span>
+              </div>
+              <div class="fprop-item">
+                <button type="button" class="btn g sm" id="btnResamplePatch">🔄 Ambil Ulang Sampel Kertas</button>
+              </div>
+              <div class="fprop-item">
+                <div id="clonePatchPreviewWrap" style="display:flex;align-items:center;gap:6px">
+                  <span class="mu" style="font-size:11px">Sampel:</span>
+                  <canvas id="patchPreviewCv" width="40" height="20" style="border:1px dashed var(--bd);border-radius:2px"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Properties: Fill & Sign (Cap & TTD) -->
+            <div id="propGroupSign" class="foxit-prop-row hidden">
+              <div class="fprop-item">
+                <label style="margin:0 0 4px;font-weight:700">Tambah Cap / Tanda Tangan:</label>
+                <div class="row" style="gap:6px;flex-direction:column;align-items:stretch">
+                  <label class="btn g sm" style="position:relative;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600">
+                    <span>📁 + Unggah File Cap/TTD</span>
+                    <input type="file" id="signUploadCustom" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+                  </label>
+                  <button type="button" class="btn g sm" id="btnFoxitDrawSig">✍️ Tulis Tangan Manual</button>
+                </div>
+              </div>
+              <div class="fprop-item">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                  <span>Skala:</span>
+                  <span id="propSignScaleVal" style="color:var(--pr)">100%</span>
+                </div>
+                <input type="range" id="propSignScale" min="20" max="300" step="5" value="100" style="padding:0;margin-top:4px">
+              </div>
+              <div class="fprop-item">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700">
+                  <span>Rotasi:</span>
+                  <span id="propSignRotateVal" style="color:var(--pr)">0°</span>
+                </div>
+                <input type="range" id="propSignRotate" min="-180" max="180" step="1" value="0" style="padding:0;margin-top:4px">
+              </div>
+            </div>
+          </aside>
+        </div><!-- /foxit-workspace -->
+
         <!-- Foxit Status Bar -->
         <div class="foxit-statusbar">
           <div id="ocrMsg" class="mu" style="font-size:11.5px">Belum ada dokumen yang dimuat. Buka file PDF atau gambar scan untuk mulai mengedit.</div>
@@ -668,16 +772,16 @@
         </div>
       </section>
 
-      <!-- ======= TAB: ARSIP DOKUMEN ======= -->
+      <!-- ======= TAB: ARCHIVE ======= -->
       <section id="t-db" class="hidden">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Arsip Dokumen</h2>
+            <h2 class="page-title">Archive</h2>
             <p class="page-sub">Seluruh dokumen BAKL tersimpan rapi dan dapat dibuka kembali <span id="cloudStatusBadge" class="badge badge-buat" style="margin-left:6px">💾 Penyimpanan Lokal</span></p>
           </div>
           <div class="row">
             <input id="q" placeholder="🔍 Cari No PA / perusahaan / PTL…" style="max-width:260px">
-            <button class="btn g" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat">☁️ Pengaturan Cloud</button>
+            <button class="btn g" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat">⚙️ Setting Cloud</button>
             <button class="btn g" id="exp">📤 Ekspor JSON</button>
           </div>
         </div>
@@ -743,6 +847,54 @@
         <button type="button" class="btn g" id="btnCancelCloud">Batal</button>
         <button type="button" class="btn" id="btnSaveCloud">💾 Simpan &amp; Sinkronkan</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Help: Panduan Lengkap & Daftar Shortcut -->
+<div id="helpModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:620px;max-height:86vh;overflow-y:auto">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:15px">❓ Help — Tata Cara Penggunaan &amp; Shortcut</h3>
+      <button type="button" class="btn-close" id="btnCloseHelp" aria-label="Tutup">✕</button>
+    </div>
+    <div class="modal-body" style="font-size:13px;line-height:1.6">
+      <h4 style="margin:0 0 6px;color:var(--pr)">1. New Document (Buat BAKL Baru)</h4>
+      <ul style="margin:0 0 12px;padding-left:18px">
+        <li>Isi <b>Informasi Dokumen</b> (No PA, Layanan Aktivasi, Tanggal, PTL) dan data <b>Pihak Kedua</b>.</li>
+        <li>Isi <b>Create on ICRM</b> + <b>Tgl Upload BAI</b> + <b>Aging</b> untuk menghitung Start Date, End Date, dan jarak hari secara otomatis.</li>
+        <li>Pada bagian <b>TTD &amp; Cap</b>, unggah file gambar (latar belakang otomatis transparan) atau klik <b>Tulis</b>. Anda bisa menggeser (drag) posisi Cap/TTD langsung di pratinjau kanan.</li>
+        <li>Klik <b>Download PDF</b>, <b>Download Word (.docx)</b>, atau <b>Simpan ke Database</b> untuk menyimpannya ke Archive.</li>
+      </ul>
+
+      <h4 style="margin:0 0 6px;color:var(--pr)">2. Document Editor (Edit File Scan / PDF)</h4>
+      <ul style="margin:0 0 12px;padding-left:18px">
+        <li>Klik <b>Buka File Scan</b> (PDF, JPG, atau PNG) atau seret file ke area kanvas.</li>
+        <li><b>Whiteout Langsung:</b> Di mode Pilih, langsung seret kotak di area kosong kertas untuk menutup tulisan lama sesuai warna kertas.</li>
+        <li><b>Ketik Teks Langsung:</b> Klik 2x (<i>double-click</i>) di area mana saja pada dokumen untuk mengetik teks baru atau mengedit teks yang ada.</li>
+        <li>Gunakan <b>Klon Kertas</b> untuk menyalin tekstur kertas berbintik, <b>Baca OCR</b> untuk membaca teks otomatis, <b>Hitung Aging</b> untuk kalkulasi durasi, dan <b>Cap &amp; TTD</b> untuk membubuhkan tanda tangan transparan.</li>
+      </ul>
+
+      <h4 style="margin:0 0 6px;color:var(--pr)">3. Archive &amp; Setting Cloud</h4>
+      <ul style="margin:0 0 14px;padding-left:18px">
+        <li>Seluruh dokumen tersimpan di <b>Archive</b> dan otomatis tersinkron ke Cloud Supabase antar perangkat secara real-time.</li>
+        <li>Gunakan menu <b>Setting</b> untuk mengecek koneksi Cloud atau mengunggah arsip lokal lama ke Cloud.</li>
+      </ul>
+
+      <h4 style="margin:0 0 8px;color:var(--pr)">⌨️ Daftar Keyboard Shortcut (Document Editor)</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
+        <div class="sc-item"><b>Ctrl + B</b> : Tebal (Bold)</div>
+        <div class="sc-item"><b>Ctrl + I</b> : Miring (Italic)</div>
+        <div class="sc-item"><b>Ctrl + U</b> : Garis Bawah (Underline)</div>
+        <div class="sc-item"><b>Ctrl + ] / [</b> : Perbesar / Perkecil Font</div>
+        <div class="sc-item"><b>Ctrl + Z / Y</b> : Undo / Redo</div>
+        <div class="sc-item"><b>Del / Backspace</b> : Hapus Elemen Terpilih</div>
+        <div class="sc-item"><b>W / T / C / I / S</b> : Pilih Alat Cepat</div>
+        <div class="sc-item"><b>Panah / Shift+Panah</b> : Geser Posisi Halus</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" id="btnCloseHelpFoot">Mengerti</button>
     </div>
   </div>
 </div>
