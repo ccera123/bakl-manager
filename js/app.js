@@ -119,6 +119,7 @@ async function docAll() {
     const cloudIds = new Set();
 
     for (const r of (rows || [])) {
+      if (String(r.id).startsWith('__user__') || String(r.id).startsWith('__sig__')) continue;
       const doc = r.data || {};
       doc.id = r.id;
       doc.updated = r.updated || doc.updated || 0;
@@ -133,7 +134,7 @@ async function docAll() {
 
     // Jika dokumen dihapus dari Cloud di perangkat lain, hapus juga dari cache lokal
     for (const l of local) {
-      if (!cloudIds.has(l.id)) {
+      if (!String(l.id).startsWith('__') && !cloudIds.has(l.id)) {
         await idbDel(l.id);
       }
     }
@@ -143,7 +144,7 @@ async function docAll() {
   } catch (err) {
     console.warn('Cloud docAll error:', err);
     setCloudBadge('warn', '⚠️ Offline (Mode Lokal)');
-    return local;
+    return local.filter(d => !String(d.id).startsWith('__'));
   }
 }
 
@@ -170,7 +171,8 @@ async function syncCloudLive() {
   _cloudSyncBusy = true;
   try {
     const rows = await cloudReq('bakl_docs?select=id,updated&order=updated.desc');
-    const sig = (rows || []).map(r => `${r.id}:${r.updated}`).join('|');
+    const docRows = (rows || []).filter(r => !String(r.id).startsWith('__user__') && !String(r.id).startsWith('__sig__'));
+    const sig = docRows.map(r => `${r.id}:${r.updated}`).join('|');
     if (_lastCloudSig !== null && sig !== _lastCloudSig) {
       _lastCloudSig = sig;
       if (!$('#t-db')?.classList.contains('hidden')) await renderDB();
@@ -264,21 +266,69 @@ const users = () => JSON.parse(localStorage.getItem('bakl_users')||'[]');
 const ADMIN_USER = 'admincorpoPDL';
 const ADMIN_HASH = '09bcadd1e8d32c58daa13936374e45646c9ffd298f88cab50330357a388af7ab';
 const getAdminHash = () => localStorage.getItem('bakl_admin_hash') || ADMIN_HASH;
+const curUser = () => sessionStorage.getItem('bakl_s') || '';
+const curRole = () => sessionStorage.getItem('bakl_role') || 'Admin';
+
+function stampDocMeta(doc) {
+  const u = curUser() || 'Admin';
+  const r = curRole() || 'Admin';
+  if (!doc.createdBy) doc.createdBy = u;
+  if (!doc.createdRole) doc.createdRole = r;
+  doc.updatedBy = u;
+  doc.updatedRole = r;
+  return doc;
+}
+
+async function cloudGetUser(u) {
+  if (!getCloudCfg()) return null;
+  try {
+    const id = '__user__' + u.toLowerCase();
+    const rows = await cloudReq(`bakl_docs?id=eq.${encodeURIComponent(id)}&select=data`);
+    return rows?.[0]?.data || null;
+  } catch (e) { return null; }
+}
+
+async function cloudSaveUser(uObj) {
+  if (!getCloudCfg()) return;
+  try {
+    const id = '__user__' + uObj.u.toLowerCase();
+    await cloudReq('bakl_docs', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id, updated: Date.now(), data: uObj })
+    });
+  } catch (e) { console.warn('cloudSaveUser error:', e); }
+}
 
 $('#lf').onsubmit = async e => {
   e.preventDefault();
   const u = $('#lu').value.trim(), p = $('#lp').value, h = await sha(p), L = users();
-  const isMainAdmin = (u === ADMIN_USER && h === getAdminHash());
-  const isLocalUser = L.find(x => x.u === u && x.h === h);
-  if (!isMainAdmin && !isLocalUser) {
+  let matchedRole = null;
+  if (u === ADMIN_USER && h === getAdminHash()) {
+    matchedRole = 'Admin';
+  } else {
+    const localMatch = L.find(x => x.u === u && x.h === h);
+    if (localMatch) {
+      matchedRole = localMatch.role || 'Staff';
+    } else {
+      const cloudMatch = await cloudGetUser(u);
+      if (cloudMatch && cloudMatch.u === u && cloudMatch.h === h) {
+        matchedRole = cloudMatch.role || 'Staff';
+        L.push(cloudMatch);
+        localStorage.setItem('bakl_users', JSON.stringify(L));
+      }
+    }
+  }
+  if (!matchedRole) {
     $('#lerr').textContent = 'Username atau password salah.';
     return;
   }
   sessionStorage.setItem('bakl_s', u);
+  sessionStorage.setItem('bakl_role', matchedRole);
   start();
 };
 
-$('#out').onclick = () => { sessionStorage.removeItem('bakl_s'); location.reload(); };
+$('#out').onclick = () => { sessionStorage.removeItem('bakl_s'); sessionStorage.removeItem('bakl_role'); location.reload(); };
 
 $('#headerUser')?.addEventListener('click', e => {
   e.stopPropagation();
@@ -290,24 +340,48 @@ document.addEventListener('click', e => {
   }
 });
 
-$('#addUser').onclick = async () => {
+$('#addUser').onclick = () => {
   $('#profileMenu')?.classList.add('hidden');
-  const u = (prompt('Username profil baru:') || '').trim();
-  if (!u) return;
-  if (u === ADMIN_USER || users().some(x => x.u === u)) {
-    alert('Username sudah digunakan.');
-    return;
-  }
-  const p = prompt('Password (min. 8 karakter, huruf besar, kecil & angka):');
-  if (!p) return;
-  if (p.length < 8 || !/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/[0-9]/.test(p)) {
-    alert('Password terlalu lemah! Minimal 8 karakter dan mengandung huruf besar, huruf kecil, serta angka.');
-    return;
-  }
-  const L = users(); L.push({u, h: await sha(p)});
-  localStorage.setItem('bakl_users', JSON.stringify(L));
-  alert('Profil "' + u + '" berhasil ditambahkan.');
+  if ($('#npUser')) $('#npUser').value = '';
+  if ($('#npPass')) $('#npPass').value = '';
+  if ($('#npConfirm')) $('#npConfirm').value = '';
+  if ($('#npMsg')) $('#npMsg').textContent = '';
+  $('#newProfileModal')?.classList.remove('hidden');
 };
+$('#btnCloseNp')?.addEventListener('click', () => $('#newProfileModal')?.classList.add('hidden'));
+$('#btnCancelNp')?.addEventListener('click', () => $('#newProfileModal')?.classList.add('hidden'));
+
+$('#npForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = ($('#npUser')?.value || '').trim();
+  const role = $('#npRole')?.value || 'PTL';
+  const p = $('#npPass')?.value || '';
+  const cfm = $('#npConfirm')?.value || '';
+  const msg = $('#npMsg');
+
+  if (!u || u.startsWith('__')) {
+    if (msg) msg.innerHTML = '<span class="err">Username tidak valid.</span>';
+    return;
+  }
+  if (u === ADMIN_USER || users().some(x => x.u.toLowerCase() === u.toLowerCase()) || await cloudGetUser(u)) {
+    if (msg) msg.innerHTML = '<span class="err">Username sudah digunakan.</span>';
+    return;
+  }
+  if (p.length < 8 || !/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/[0-9]/.test(p)) {
+    if (msg) msg.innerHTML = '<span class="err">Password minimal 8 karakter (huruf besar, huruf kecil &amp; angka).</span>';
+    return;
+  }
+  if (p !== cfm) {
+    if (msg) msg.innerHTML = '<span class="err">Konfirmasi password tidak cocok.</span>';
+    return;
+  }
+  const uObj = { u, role, h: await sha(p), createdAt: Date.now() };
+  const L = users(); L.push(uObj);
+  localStorage.setItem('bakl_users', JSON.stringify(L));
+  await cloudSaveUser(uObj);
+  if (msg) msg.innerHTML = `<span class="ok">✓ Profile "${esc(u)}" (${esc(role)}) berhasil dibuat!</span>`;
+  setTimeout(() => $('#newProfileModal')?.classList.add('hidden'), 900);
+});
 
 $('#btnChangePass')?.addEventListener('click', () => {
   $('#profileMenu')?.classList.add('hidden');
@@ -369,8 +443,9 @@ if (sessionStorage.getItem('bakl_s')) start();
 function start() {
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  const user = sessionStorage.getItem('bakl_s')||'';
-  if ($('#userLabel'))  $('#userLabel').textContent  = user;
+  const user = curUser();
+  const role = curRole();
+  if ($('#userLabel'))  $('#userLabel').textContent = role && role !== 'Admin' ? `${user} · ${role}` : user;
   init();
 }
 
@@ -461,11 +536,65 @@ const blank = () => ({
   sig: { ...SIG }
 });
 
+/* ------------------------------------------------------------------ Per-Account Cloud TTD Sync */
+async function loadAccountSigs() {
+  const u = curUser();
+  if (!u) return { sig: {}, library: [] };
+  const sigKey = 'sig_' + u.toLowerCase();
+  const libKey = 'sig_library_' + u.toLowerCase();
+  let localSig = (await kvGet(sigKey)) || {};
+  let localLib = (await kvGet(libKey)) || [];
+  if (getCloudCfg()) {
+    try {
+      const id = '__sig__' + u.toLowerCase();
+      const rows = await cloudReq(`bakl_docs?id=eq.${encodeURIComponent(id)}&select=data`);
+      const cloudData = rows?.[0]?.data;
+      if (cloudData) {
+        if (cloudData.sig && Object.keys(cloudData.sig).length) {
+          localSig = cloudData.sig;
+          await kvSet(sigKey, localSig);
+        }
+        if (Array.isArray(cloudData.library) && cloudData.library.length) {
+          localLib = cloudData.library;
+          await kvSet(libKey, localLib);
+        }
+      }
+    } catch (e) { console.warn('loadAccountSigs cloud err:', e); }
+  }
+  return { sig: localSig, library: localLib };
+}
+
+async function saveAccountSigs() {
+  const u = curUser();
+  if (!u) return;
+  const sigKey = 'sig_' + u.toLowerCase();
+  const libKey = 'sig_library_' + u.toLowerCase();
+  await kvSet(sigKey, SIG || {});
+  await kvSet(libKey, foxitSavedSigs || []);
+  if (getCloudCfg()) {
+    try {
+      const id = '__sig__' + u.toLowerCase();
+      await cloudReq('bakl_docs', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({
+          id,
+          updated: Date.now(),
+          data: { sig: SIG || {}, library: foxitSavedSigs || [] }
+        })
+      });
+    } catch (e) { console.warn('saveAccountSigs cloud err:', e); }
+  }
+}
+
 async function init() {
-  SIG = (await kvGet('sig'))||{};
+  const accSigs = await loadAccountSigs();
+  SIG = accSigs.sig || {};
+  foxitSavedSigs = accSigs.library || [];
   D = blank();
   fill();
   render();
+  renderSavedSigList();
   ptlList();
   renderDashboard();
 }
@@ -504,7 +633,7 @@ $$('[data-sig]').forEach(inp => {
     const f = inp.files[0]; if(!f) return;
     const k = inp.dataset.sig;
     D.sig[k] = SIG[k] = await removeBg(f);
-    await kvSet('sig',SIG);
+    await saveAccountSigs();
     updateSigPreviews();
     render();
     autosave();
@@ -529,7 +658,7 @@ document.addEventListener('click', async e => {
   if (D && D.sig) delete D.sig[k];
   if (D && D.sigOffsets) D.sigOffsets[k] = { x: 0, y: 0 };
   delete SIG[k];
-  await kvSet('sig', SIG);
+  await saveAccountSigs();
   const inp = document.querySelector(`[data-sig="${k}"]`);
   if (inp) inp.value = '';
   updateSigPreviews();
@@ -851,6 +980,7 @@ function autosave() {
   tm = setTimeout(async()=>{
     if (!D.pa && !D.kedua?.nama && D.type!=='edit') return;
     D.updated = Date.now();
+    stampDocMeta(D);
     await docPut(D);
     await ptlRemember();
     $('#saved').textContent = '✓ Tersimpan '+new Date().toLocaleTimeString('id-ID');
@@ -975,6 +1105,7 @@ $('#btnSaveBuat')?.addEventListener('click', async () => {
   }
   D.type = 'buat';
   D.updated = Date.now();
+  stampDocMeta(D);
   await docPut(D);
   await ptlRemember();
   const saved = $('#saved');
@@ -992,7 +1123,7 @@ $('#btnSaveScan')?.addEventListener('click', async () => {
   }
   const dataUrl = cv.toDataURL('image/png');
   const fname = `BAKL_EditScan_${Date.now()}.pdf`;
-  const editDoc = {
+  const editDoc = stampDocMeta({
     id: crypto.randomUUID(),
     type: 'edit',
     pa: (F?.pa?.val || '').trim(),
@@ -1001,7 +1132,7 @@ $('#btnSaveScan')?.addEventListener('click', async () => {
     updated: Date.now(),
     fname,
     previewDataUrl: dataUrl
-  };
+  });
   await docPut(editDoc);
   alert('Dokumen hasil edit tersimpan ke Database.');
   renderDashboard();
@@ -1331,9 +1462,14 @@ function timeAgo(ts) {
    ================================================================ */
 async function renderDB() {
   const q  = $('#q')?.value.toLowerCase()||'';
+  const roleFilter = $('#filterRole')?.value || '';
   const A  = await docAll();
   const L  = A.sort((a,b)=>(b.updated||0)-(a.updated||0))
-              .filter(d=>JSON.stringify([d.pa,d.kedua?.nama,d.ptl]).toLowerCase().includes(q));
+              .filter(d => {
+                const matchText = JSON.stringify([d.pa, d.kedua?.nama, d.ptl, d.updatedBy, d.createdBy, d.updatedRole, d.createdRole]).toLowerCase().includes(q);
+                const matchRole = !roleFilter || d.updatedRole === roleFilter || d.createdRole === roleFilter;
+                return matchText && matchRole;
+              });
   const buatList = L.filter(d => d.type !== 'edit');
   const editList = L.filter(d => d.type === 'edit');
 
@@ -1347,12 +1483,19 @@ async function renderDB() {
     stats.innerHTML=statItems.map(([label,val,ico])=>`<div class="stat"><div class="stat-top"><div><b>${val}</b><span>${label}</span></div><span class="stat-ico">${ico}</span></div></div>`).join('');
   }
 
+  const renderAuthor = d => {
+    const u = d.updatedBy || d.createdBy || '—';
+    const r = d.updatedRole || d.createdRole || '';
+    return `<span><b>${esc(u)}</b>${r ? ` <span class="badge badge-buat" style="font-size:10px;padding:1px 6px">${esc(r)}</span>` : ''}</span>`;
+  };
+
   const renderRows = (list, isEdit) => list.map(d => `
     <tr>
       <td>${new Date(d.updated||0).toLocaleString('id-ID')}</td>
       <td><b>${esc(d.pa||'—')}</b></td>
       <td>${esc(d.kedua?.nama||'—')}</td>
       <td>${esc(d.ptl||'—')}</td>
+      <td>${renderAuthor(d)}</td>
       <td class="row" style="gap:6px">
         ${isEdit
           ? `<button class="btn g sm" data-a="open-edit" data-id="${d.id}">📂 Buka</button>
@@ -1362,19 +1505,20 @@ async function renderDB() {
         <button class="btn d sm" data-a="del" data-id="${d.id}">🗑</button>
       </td>
     </tr>`).join('') ||
-    '<tr><td colspan="5" class="mu" style="text-align:center;padding:16px">Belum ada data.</td></tr>';
+    '<tr><td colspan="6" class="mu" style="text-align:center;padding:16px">Belum ada data.</td></tr>';
 
   $('#dbb').innerHTML = `
-    <tr class="db-section-header"><th colspan="5" style="background:var(--pr-light);color:var(--pr);font-size:12px;padding:8px 12px;text-align:left;">📝 BAKL Dibuat (${buatList.length})</th></tr>
-    <tr><th>Waktu Simpan</th><th>No PA</th><th>Pihak Kedua</th><th>PTL</th><th>Aksi</th></tr>
+    <tr class="db-section-header"><th colspan="6" style="background:var(--pr-light);color:var(--pr);font-size:12px;padding:8px 12px;text-align:left;">📝 BAKL Dibuat (${buatList.length})</th></tr>
+    <tr><th>Waktu Simpan</th><th>No PA</th><th>Pihak Kedua</th><th>PTL</th><th>Akun / Pengedit</th><th>Aksi</th></tr>
     ${renderRows(buatList, false)}
-    <tr class="db-section-header"><th colspan="5" style="background:var(--ok-light);color:var(--ok);font-size:12px;padding:8px 12px;text-align:left;">🔍 BAKL Hasil Edit Scan (${editList.length})</th></tr>
-    <tr><th>Waktu Simpan</th><th>No PA</th><th>Pihak Kedua</th><th>PTL</th><th>Aksi</th></tr>
+    <tr class="db-section-header"><th colspan="6" style="background:var(--ok-light);color:var(--ok);font-size:12px;padding:8px 12px;text-align:left;">🔍 BAKL Hasil Edit Scan (${editList.length})</th></tr>
+    <tr><th>Waktu Simpan</th><th>No PA</th><th>Pihak Kedua</th><th>PTL</th><th>Akun / Pengedit</th><th>Aksi</th></tr>
     ${renderRows(editList, true)}
   `;
 }
 
 $('#q').oninput = renderDB;
+$('#filterRole')?.addEventListener('change', renderDB);
 $('#exp').onclick = async () => {
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(await docAll())],{type:'application/json'}));
@@ -1398,7 +1542,7 @@ $('#dbb').onclick = async e => {
         base.getContext('2d').drawImage(im, 0, 0);
         foxitElements = []; foxitUndoStack = []; foxitRedoStack = []; selectedEl = null;
         setupFoxitCanvasSize(im.width, im.height);
-        switchTab('edit');
+        switchTab('scan');
         $('#ocrMsg').textContent = 'Dokumen tersimpan dimuat kembali ke editor.';
       };
       im.src = d.previewDataUrl;
@@ -1577,7 +1721,7 @@ $('#dbb').onclick = async e => {
     } else {
       SIG[targetSigKey] = cleaned;
       D.sig[targetSigKey] = cleaned;
-      await kvSet('sig', SIG);
+      await saveAccountSigs();
       updateSigPreviews();
       render();
       autosave();
@@ -2730,7 +2874,7 @@ async function saveToSigLibrary(src, name) {
   if (!foxitSavedSigs.some(x => x.src === src)) {
     foxitSavedSigs.unshift({ id: 'sig_' + Date.now(), src, name: name || 'Cap/TTD' });
     if (foxitSavedSigs.length > 16) foxitSavedSigs.length = 16;
-    await kvSet('sig_library', foxitSavedSigs);
+    await saveAccountSigs();
   }
   renderSavedSigList();
 }
@@ -2755,7 +2899,7 @@ $('#foxitSavedSigList')?.addEventListener('click', async e => {
   if (delBtn) {
     e.stopPropagation();
     foxitSavedSigs = foxitSavedSigs.filter(x => x.id !== delBtn.dataset.delLib);
-    await kvSet('sig_library', foxitSavedSigs);
+    await saveAccountSigs();
     renderSavedSigList();
     return;
   }
@@ -2767,9 +2911,10 @@ $('#foxitSavedSigList')?.addEventListener('click', async e => {
 });
 
 $('#btnLoadSavedSigBuat')?.addEventListener('click', async () => {
-  const saved = (await kvGet('sig')) || SIG || {};
+  const acc = await loadAccountSigs();
+  const saved = acc.sig || SIG || {};
   if (!Object.values(saved).some(Boolean)) {
-    alert('Belum ada Cap/TTD tersimpan sebelumnya.');
+    alert('Belum ada Cap/TTD tersimpan untuk akun ini.');
     return;
   }
   D.sig = { ...saved, ...D.sig };

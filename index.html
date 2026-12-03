@@ -797,8 +797,16 @@
           <div class="row">
             <div class="archive-search-wrap">
               <svg class="ico archive-search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-              <input id="q" placeholder="Cari No PA / perusahaan / PTL…" style="max-width:260px">
+              <input id="q" placeholder="Cari No PA / perusahaan / PTL…" style="max-width:240px">
             </div>
+            <select id="filterRole" title="Filter berdasarkan role pembuat/pengedit" style="width:auto;padding:7px 12px;border-radius:999px;font-size:12.5px">
+              <option value="">Semua Role</option>
+              <option value="Admin">Admin</option>
+              <option value="PTL">PTL</option>
+              <option value="Anak Magang">Anak Magang</option>
+              <option value="Anak PKL">Anak PKL</option>
+              <option value="Staff">Staff</option>
+            </select>
             <button class="btn g hbtn-pill" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg> Setting Cloud</button>
             <button class="btn g hbtn-pill" id="exp"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> Ekspor JSON</button>
           </div>
@@ -914,6 +922,40 @@
     <div class="modal-footer">
       <button type="button" class="btn" id="btnCloseHelpFoot">Mengerti</button>
     </div>
+  </div>
+</div>
+
+<!-- Modal New Profile (Buat Akun Baru dengan Keterangan Role) -->
+<div id="newProfileModal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:450px">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:15px">＋ New Profile</h3>
+      <button type="button" class="btn-close" id="btnCloseNp" aria-label="Tutup">✕</button>
+    </div>
+    <form id="npForm">
+      <div class="modal-body">
+        <p class="mu" style="font-size:12px;margin:0 0 10px">Buat akun baru untuk tim (PTL / Anak Magang / Anak PKL). Akun tersinkron ke Cloud sehingga bisa login dari perangkat lain.</p>
+        <label for="npUser">Username</label>
+        <input id="npUser" required autocomplete="off" placeholder="Contoh: budi.magang">
+        <label for="npRole">Keterangan Profile</label>
+        <select id="npRole" required>
+          <option value="PTL">PTL (Project Team Leader)</option>
+          <option value="Anak Magang">Anak Magang</option>
+          <option value="Anak PKL">Anak PKL</option>
+          <option value="Admin">Admin</option>
+          <option value="Staff">Staff</option>
+        </select>
+        <label for="npPass">Password</label>
+        <input id="npPass" type="password" required autocomplete="new-password" placeholder="Min. 8 karakter (Huruf besar, kecil &amp; angka)">
+        <label for="npConfirm">Konfirmasi Password</label>
+        <input id="npConfirm" type="password" required autocomplete="new-password" placeholder="Ulangi password">
+        <div id="npMsg" class="mu" style="margin-top:8px;font-size:12px"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn g hbtn-pill" id="btnCancelNp">Batal</button>
+        <button type="submit" class="btn hbtn-pill">Buat Profile</button>
+      </div>
+    </form>
   </div>
 </div>
 
