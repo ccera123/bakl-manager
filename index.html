@@ -74,6 +74,9 @@
     </div>
     <div class="header-spacer"></div>
     <div class="header-actions">
+      <button type="button" class="btn g hbtn icon-only hbtn-pill hidden" id="adminNotifBtn" title="Dokumen Magang/PKL menunggu approval">
+        🔔<span class="notif-badge hidden" id="adminNotifCount">0</span>
+      </button>
       <button class="btn g hbtn icon-only hbtn-pill" id="dashRefresh" title="Refresh data">↻</button>
       <div class="profile-menu-wrap" style="position:relative">
         <button type="button" class="header-user" id="headerUser" title="Menu Profil &amp; Keamanan">
@@ -85,7 +88,8 @@
           <span style="font-size:10px;opacity:0.7;margin-left:2px">▾</span>
         </button>
         <div class="profile-dropdown hidden" id="profileMenu">
-          <button type="button" class="pdrop-item" id="addUser">＋ New Profile</button>
+          <button type="button" class="pdrop-item" id="btnOpenProfile">👤 Profile</button>
+          <button type="button" class="pdrop-item hidden" id="addUser">＋ New Profile</button>
           <button type="button" class="pdrop-item" id="btnChangePass">🔑 Change Password</button>
         </div>
       </div>
@@ -799,13 +803,14 @@
               <svg class="ico archive-search-ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
               <input id="q" placeholder="Cari No PA / perusahaan / PTL…" style="max-width:240px">
             </div>
-            <select id="filterRole" title="Filter berdasarkan role pembuat/pengedit" style="width:auto;padding:7px 12px;border-radius:999px;font-size:12.5px">
+            <select id="filterRole" title="Filter berdasarkan jabatan/status" style="width:auto;padding:7px 12px;border-radius:999px;font-size:12.5px">
               <option value="">Semua Role</option>
               <option value="Admin">Admin</option>
               <option value="PTL">PTL</option>
-              <option value="Anak Magang">Anak Magang</option>
-              <option value="Anak PKL">Anak PKL</option>
               <option value="Staff">Staff</option>
+              <option value="Magang">Magang</option>
+              <option value="PKL">PKL</option>
+              <option value="__pending__">⏳ Perlu Approve (Magang/PKL)</option>
             </select>
             <button class="btn g hbtn-pill" id="btnCloudCfg" title="Hubungkan ke Supabase agar arsip tersinkron antar perangkat"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg> Setting Cloud</button>
             <button class="btn g hbtn-pill" id="exp"><svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> Ekspor JSON</button>
@@ -820,6 +825,85 @@
             <table class="db">
               <tbody id="dbb"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= TAB: PROFILE (Dibuka dari Menu Profil Kanan Atas) ======= -->
+      <section id="t-profile" class="hidden">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">PROFILE</h2>
+            <p class="page-sub">Informasi akun, keterangan instansi, serta statistik pengerjaan BAKL pribadi</p>
+          </div>
+          <button type="button" class="btn g hbtn-pill qa-btn" data-t="dash">← Kembali ke Dashboard</button>
+        </div>
+
+        <div class="profile-grid">
+          <div class="card">
+            <h3>Informasi Akun</h3>
+            <div class="profile-head-card">
+              <div class="profile-big-avatar"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M7 19a5 5 0 0 1 10 0"/></svg></div>
+              <div>
+                <div style="font-size:17px;font-weight:800" id="profName">—</div>
+                <div class="row" style="gap:6px;margin-top:4px">
+                  <span class="badge badge-buat" id="profRole">—</span>
+                  <span class="status-pill active" id="profStatus">Aktif</span>
+                </div>
+              </div>
+            </div>
+
+            <label id="profOrgLabel" for="profOrgInput">Asal Kampus / Sekolah / Keterangan</label>
+            <div class="row" style="gap:8px;margin-top:4px">
+              <input id="profOrgInput" placeholder="Contoh: Politeknik Negeri Bandung / SMKN 1" style="flex:1">
+              <button type="button" class="btn hbtn-pill" id="btnSaveProfOrg">Simpan</button>
+            </div>
+            <div id="profOrgMsg" class="mu" style="margin-top:6px;font-size:12px"></div>
+          </div>
+
+          <div class="card">
+            <h3>Statistik &amp; Grafik Pengerjaan BAKL Saya</h3>
+            <div class="stats" style="margin-bottom:12px">
+              <div class="stat"><div class="stat-top"><div><b id="profTot">0</b><span>Total Saya</span></div></div></div>
+              <div class="stat"><div class="stat-top"><div><b id="profBuat">0</b><span>New Document</span></div></div></div>
+              <div class="stat"><div class="stat-top"><div><b id="profEdit">0</b><span>Document Editor</span></div></div></div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="profChart" height="170"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Khusus Admin Utama (admincorpoPDL) -->
+        <div id="adminPanel" class="hidden">
+          <div class="card">
+            <div class="card-head-row">
+              <h3>Manajemen Akun Terhubung (Khusus Admin)</h3>
+              <button type="button" class="btn hbtn-pill sm" id="btnAdminNewProf">＋ New Profile</button>
+            </div>
+            <div class="db-wrap">
+              <table class="db">
+                <thead>
+                  <tr><th>Username</th><th>Jabatan</th><th>Asal Kampus / Sekolah / Ket.</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="adminUserList"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head-row">
+              <h3>Approval Dokumen Magang &amp; PKL</h3>
+              <span class="mu" style="font-size:12px">Dokumen yang dibuat/diedit oleh Magang &amp; PKL</span>
+            </div>
+            <div class="db-wrap">
+              <table class="db">
+                <thead>
+                  <tr><th>Waktu</th><th>No PA</th><th>Pihak Kedua</th><th>Pengedit</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="adminApprovalList"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -934,17 +1018,18 @@
     </div>
     <form id="npForm">
       <div class="modal-body">
-        <p class="mu" style="font-size:12px;margin:0 0 10px">Buat akun baru untuk tim (PTL / Anak Magang / Anak PKL). Akun tersinkron ke Cloud sehingga bisa login dari perangkat lain.</p>
+        <p class="mu" style="font-size:12px;margin:0 0 10px">Buat akun baru untuk tim (PTL / Staff / Magang / PKL). Akun tersinkron ke Cloud sehingga bisa login dari perangkat lain.</p>
         <label for="npUser">Username</label>
         <input id="npUser" required autocomplete="off" placeholder="Contoh: budi.magang">
         <label for="npRole">Keterangan Profile</label>
         <select id="npRole" required>
           <option value="PTL">PTL (Project Team Leader)</option>
-          <option value="Anak Magang">Anak Magang</option>
-          <option value="Anak PKL">Anak PKL</option>
-          <option value="Admin">Admin</option>
           <option value="Staff">Staff</option>
+          <option value="Magang">Magang</option>
+          <option value="PKL">PKL</option>
         </select>
+        <label id="npOrgLabel" for="npOrg">Asal Kampus / Sekolah / Keterangan</label>
+        <input id="npOrg" autocomplete="off" placeholder="Opsional: nama kampus / SMK / divisi">
         <label for="npPass">Password</label>
         <input id="npPass" type="password" required autocomplete="new-password" placeholder="Min. 8 karakter (Huruf besar, kecil &amp; angka)">
         <label for="npConfirm">Konfirmasi Password</label>

@@ -1886,6 +1886,62 @@ table.db {
 .stat:nth-child(2) .stat-ico { background: var(--ok-light); color: var(--ok); }
 .stat:nth-child(3) .stat-ico { background: #F3E8FF; color: #7C3AED; }
 
+#adminNotifBtn { position: relative; }
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #EF4444;
+  color: #FFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (max-width: 900px) { .profile-grid { grid-template-columns: 1fr; } }
+.profile-head-card { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.profile-big-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(7,86,201,.16), rgba(185,216,255,.5));
+  color: var(--pr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.status-pill.active { background: var(--ok-light); color: var(--ok); }
+.status-pill.inactive { background: var(--err-light); color: var(--err); }
+.approval-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.approval-badge.pending { background: var(--warn-light); color: #B45309; }
+.approval-badge.approved { background: var(--ok-light); color: var(--ok); }
+.approval-badge.rejected { background: var(--err-light); color: var(--err); }
+@keyframes spinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+#dashRefresh.spinning { animation: spinOnce 0.5s ease; }
+
 .ftool-icon {
   display: inline-flex;
   align-items: center;

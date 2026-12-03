@@ -268,6 +268,8 @@ const ADMIN_HASH = '09bcadd1e8d32c58daa13936374e45646c9ffd298f88cab50330357a388a
 const getAdminHash = () => localStorage.getItem('bakl_admin_hash') || ADMIN_HASH;
 const curUser = () => sessionStorage.getItem('bakl_s') || '';
 const curRole = () => sessionStorage.getItem('bakl_role') || 'Admin';
+const isMainAdminUser = () => curUser() === ADMIN_USER;
+const isNeedsApproval = d => ['Magang', 'PKL', 'Anak Magang', 'Anak PKL'].includes(d?.updatedRole || d?.createdRole || '');
 
 function stampDocMeta(doc) {
   const u = curUser() || 'Admin';
@@ -276,7 +278,26 @@ function stampDocMeta(doc) {
   if (!doc.createdRole) doc.createdRole = r;
   doc.updatedBy = u;
   doc.updatedRole = r;
+  if (['Magang', 'PKL'].includes(r) && !doc.approvalStatus) {
+    doc.approvalStatus = 'pending';
+  }
   return doc;
+}
+
+async function cloudGetAllUsers() {
+  const local = users();
+  if (!getCloudCfg()) return local;
+  try {
+    const rows = await cloudReq('bakl_docs?id=like.__user__*&select=data');
+    const byU = new Map();
+    local.forEach(x => byU.set(x.u.toLowerCase(), x));
+    (rows || []).forEach(r => {
+      if (r.data?.u) byU.set(r.data.u.toLowerCase(), r.data);
+    });
+    const merged = [...byU.values()];
+    localStorage.setItem('bakl_users', JSON.stringify(merged));
+    return merged;
+  } catch (e) { return local; }
 }
 
 async function cloudGetUser(u) {
@@ -303,28 +324,30 @@ async function cloudSaveUser(uObj) {
 $('#lf').onsubmit = async e => {
   e.preventDefault();
   const u = $('#lu').value.trim(), p = $('#lp').value, h = await sha(p), L = users();
-  let matchedRole = null;
+  let matchedUser = null;
   if (u === ADMIN_USER && h === getAdminHash()) {
-    matchedRole = 'Admin';
+    matchedUser = { u, role: 'Admin', active: true };
   } else {
-    const localMatch = L.find(x => x.u === u && x.h === h);
-    if (localMatch) {
-      matchedRole = localMatch.role || 'Staff';
-    } else {
-      const cloudMatch = await cloudGetUser(u);
-      if (cloudMatch && cloudMatch.u === u && cloudMatch.h === h) {
-        matchedRole = cloudMatch.role || 'Staff';
-        L.push(cloudMatch);
-        localStorage.setItem('bakl_users', JSON.stringify(L));
+    const cloudMatch = await cloudGetUser(u);
+    const localMatch = L.find(x => x.u === u);
+    const candidate = cloudMatch || localMatch;
+    if (candidate && candidate.u === u && candidate.h === h) {
+      if (candidate.active === false) {
+        $('#lerr').textContent = 'Akun Anda telah dinonaktifkan oleh Admin.';
+        return;
       }
+      matchedUser = candidate;
+      const idx = L.findIndex(x => x.u === u);
+      if (idx >= 0) L[idx] = candidate; else L.push(candidate);
+      localStorage.setItem('bakl_users', JSON.stringify(L));
     }
   }
-  if (!matchedRole) {
+  if (!matchedUser) {
     $('#lerr').textContent = 'Username atau password salah.';
     return;
   }
   sessionStorage.setItem('bakl_s', u);
-  sessionStorage.setItem('bakl_role', matchedRole);
+  sessionStorage.setItem('bakl_role', matchedUser.role || 'Staff');
   start();
 };
 
@@ -340,21 +363,40 @@ document.addEventListener('click', e => {
   }
 });
 
-$('#addUser').onclick = () => {
+function openNewProfileModal() {
+  if (!isMainAdminUser()) { alert('Hanya admincorpoPDL yang dapat menambah akun.'); return; }
   $('#profileMenu')?.classList.add('hidden');
   if ($('#npUser')) $('#npUser').value = '';
+  if ($('#npOrg')) $('#npOrg').value = '';
   if ($('#npPass')) $('#npPass').value = '';
   if ($('#npConfirm')) $('#npConfirm').value = '';
   if ($('#npMsg')) $('#npMsg').textContent = '';
+  updateNpOrgLabel();
   $('#newProfileModal')?.classList.remove('hidden');
-};
+}
+
+function updateNpOrgLabel() {
+  const r = $('#npRole')?.value || 'PTL';
+  const lbl = $('#npOrgLabel');
+  const inp = $('#npOrg');
+  if (!lbl || !inp) return;
+  if (r === 'Magang') { lbl.textContent = 'Asal Kampus'; inp.placeholder = 'Contoh: Politeknik Negeri Bandung'; }
+  else if (r === 'PKL') { lbl.textContent = 'Asal Sekolah (SMK)'; inp.placeholder = 'Contoh: SMKN 1 Bandung'; }
+  else { lbl.textContent = 'Keterangan / Divisi'; inp.placeholder = 'Opsional: keterangan'; }
+}
+
+$('#npRole')?.addEventListener('change', updateNpOrgLabel);
+$('#addUser').onclick = openNewProfileModal;
+$('#btnAdminNewProf')?.addEventListener('click', openNewProfileModal);
 $('#btnCloseNp')?.addEventListener('click', () => $('#newProfileModal')?.classList.add('hidden'));
 $('#btnCancelNp')?.addEventListener('click', () => $('#newProfileModal')?.classList.add('hidden'));
 
 $('#npForm')?.addEventListener('submit', async e => {
   e.preventDefault();
+  if (!isMainAdminUser()) return;
   const u = ($('#npUser')?.value || '').trim();
   const role = $('#npRole')?.value || 'PTL';
+  const org = ($('#npOrg')?.value || '').trim();
   const p = $('#npPass')?.value || '';
   const cfm = $('#npConfirm')?.value || '';
   const msg = $('#npMsg');
@@ -375,12 +417,15 @@ $('#npForm')?.addEventListener('submit', async e => {
     if (msg) msg.innerHTML = '<span class="err">Konfirmasi password tidak cocok.</span>';
     return;
   }
-  const uObj = { u, role, h: await sha(p), createdAt: Date.now() };
+  const uObj = { u, role, org, active: true, h: await sha(p), createdAt: Date.now() };
   const L = users(); L.push(uObj);
   localStorage.setItem('bakl_users', JSON.stringify(L));
   await cloudSaveUser(uObj);
   if (msg) msg.innerHTML = `<span class="ok">✓ Profile "${esc(u)}" (${esc(role)}) berhasil dibuat!</span>`;
-  setTimeout(() => $('#newProfileModal')?.classList.add('hidden'), 900);
+  setTimeout(() => {
+    $('#newProfileModal')?.classList.add('hidden');
+    if (!$('#t-profile')?.classList.contains('hidden')) renderProfile();
+  }, 800);
 });
 
 $('#btnChangePass')?.addEventListener('click', () => {
@@ -446,8 +491,21 @@ function start() {
   const user = curUser();
   const role = curRole();
   if ($('#userLabel'))  $('#userLabel').textContent = role && role !== 'Admin' ? `${user} · ${role}` : user;
+  const isAdm = isMainAdminUser();
+  $('#addUser')?.classList.toggle('hidden', !isAdm);
+  $('#adminNotifBtn')?.classList.toggle('hidden', !isAdm);
   init();
 }
+
+$('#btnOpenProfile')?.addEventListener('click', () => {
+  $('#profileMenu')?.classList.add('hidden');
+  switchTab('profile');
+});
+
+$('#adminNotifBtn')?.addEventListener('click', () => {
+  switchTab('db');
+  if ($('#filterRole')) { $('#filterRole').value = '__pending__'; renderDB(); }
+});
 
 /* ------------------------------------------------------------------ Sidebar + Navigation */
 let sidebarOpen = true;
@@ -463,7 +521,7 @@ $('#sidebarToggle').onclick = () => {
 
 function switchTab(t) {
   $$('.snav-btn').forEach(b => b.classList.toggle('on', b.dataset.t===t));
-  ['dash','buat','scan','db'].forEach(id => $('#t-'+id).classList.toggle('hidden', id!==t));
+  ['dash','buat','scan','db','profile'].forEach(id => $('#t-'+id)?.classList.toggle('hidden', id!==t));
   if (t==='dash') renderDashboard();
   if (t==='buat') {
     if (!D || D.type === 'edit') D = blank();
@@ -475,6 +533,7 @@ function switchTab(t) {
     setTimeout(fitScanZoom, 60);
   }
   if (t==='db')   renderDB();
+  if (t==='profile') renderProfile();
 }
 
 $$('.snav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.t));
@@ -1210,9 +1269,35 @@ async function renderDashboard() {
   renderBarChart(all);
   renderRecent(all);
   renderPTLBoard(all);
+  updateAdminNotifCount(all);
 }
 
-$('#dashRefresh').onclick = renderDashboard;
+function updateAdminNotifCount(all) {
+  if (!isMainAdminUser()) return;
+  const pending = (all || []).filter(d => isNeedsApproval(d) && d.approvalStatus !== 'approved' && d.approvalStatus !== 'rejected').length;
+  const b = $('#adminNotifCount');
+  if (b) {
+    b.textContent = pending;
+    b.classList.toggle('hidden', pending === 0);
+  }
+}
+
+$('#dashRefresh').onclick = async () => {
+  const btn = $('#dashRefresh');
+  btn?.classList.remove('spinning');
+  void btn?.offsetWidth;
+  btn?.classList.add('spinning');
+  const all = await docAll();
+  updateAdminNotifCount(all);
+  if (!$('#t-dash')?.classList.contains('hidden')) await renderDashboard();
+  else if (!$('#t-db')?.classList.contains('hidden')) await renderDB();
+  else if (!$('#t-profile')?.classList.contains('hidden')) await renderProfile();
+  else if (!$('#t-buat')?.classList.contains('hidden')) {
+    const acc = await loadAccountSigs();
+    SIG = acc.sig || {};
+    render();
+  }
+};
 
 $('#qaExport').onclick = async () => {
   const a = document.createElement('a');
@@ -1221,12 +1306,12 @@ $('#qaExport').onclick = async () => {
   a.click();
 };
 
-function renderBarChart(all) {
-  const canvas = $('#barChart');
+function renderBarChart(all, targetId = '#barChart', heightPx = 200) {
+  const canvas = $(targetId);
   if (!canvas) return;
   const now=new Date(), year=now.getFullYear(), counts=Array(12).fill(0);
   all.forEach(d=>{ const u=new Date(d.updated||0); if(u.getFullYear()===year) counts[u.getMonth()]++; });
-  const W=canvas.parentElement.clientWidth||500, H=200;
+  const W=canvas.parentElement.clientWidth||500, H=heightPx;
   canvas.width=W*2; canvas.height=H*2;
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   const ctx=canvas.getContext('2d');
@@ -1464,9 +1549,13 @@ async function renderDB() {
   const q  = $('#q')?.value.toLowerCase()||'';
   const roleFilter = $('#filterRole')?.value || '';
   const A  = await docAll();
+  updateAdminNotifCount(A);
   const L  = A.sort((a,b)=>(b.updated||0)-(a.updated||0))
               .filter(d => {
                 const matchText = JSON.stringify([d.pa, d.kedua?.nama, d.ptl, d.updatedBy, d.createdBy, d.updatedRole, d.createdRole]).toLowerCase().includes(q);
+                if (roleFilter === '__pending__') {
+                  return matchText && isNeedsApproval(d) && d.approvalStatus !== 'approved' && d.approvalStatus !== 'rejected';
+                }
                 const matchRole = !roleFilter || d.updatedRole === roleFilter || d.createdRole === roleFilter;
                 return matchText && matchRole;
               });
@@ -1486,9 +1575,16 @@ async function renderDB() {
   const renderAuthor = d => {
     const u = d.updatedBy || d.createdBy || '—';
     const r = d.updatedRole || d.createdRole || '';
-    return `<span><b>${esc(u)}</b>${r ? ` <span class="badge badge-buat" style="font-size:10px;padding:1px 6px">${esc(r)}</span>` : ''}</span>`;
+    let apv = '';
+    if (isNeedsApproval(d)) {
+      if (d.approvalStatus === 'approved') apv = ' <span class="approval-badge approved">✓ Approved</span>';
+      else if (d.approvalStatus === 'rejected') apv = ' <span class="approval-badge rejected">✕ Ditolak</span>';
+      else apv = ' <span class="approval-badge pending">⏳ Pending</span>';
+    }
+    return `<span><b>${esc(u)}</b>${r ? ` <span class="badge badge-buat" style="font-size:10px;padding:1px 6px">${esc(r)}</span>` : ''}${apv}</span>`;
   };
 
+  const isAdm = isMainAdminUser();
   const renderRows = (list, isEdit) => list.map(d => `
     <tr>
       <td>${new Date(d.updated||0).toLocaleString('id-ID')}</td>
@@ -1502,6 +1598,7 @@ async function renderDB() {
              <button class="btn g sm" data-a="pdf" data-id="${d.id}">⬇ PDF</button>`
           : `<button class="btn g sm" data-a="open" data-id="${d.id}">📂 Buka</button>
              <button class="btn g sm" data-a="pdf"  data-id="${d.id}">⬇ PDF</button>`}
+        ${isAdm && isNeedsApproval(d) ? `<button class="btn ok sm" data-a="approve" data-id="${d.id}" title="Approve">✓</button><button class="btn g sm" data-a="reject" data-id="${d.id}" title="Tolak">✕</button>` : ''}
         <button class="btn d sm" data-a="del" data-id="${d.id}">🗑</button>
       </td>
     </tr>`).join('') ||
@@ -1517,6 +1614,145 @@ async function renderDB() {
   `;
 }
 
+/* ================================================================
+   PROFILE TAB & ADMIN MANAGEMENT
+   ================================================================ */
+async function renderProfile() {
+  const u = curUser();
+  const r = curRole();
+  if ($('#profName')) $('#profName').textContent = u || '—';
+  if ($('#profRole')) $('#profRole').textContent = r || '—';
+
+  const lbl = $('#profOrgLabel');
+  const inp = $('#profOrgInput');
+  if (lbl) {
+    if (r === 'Magang') lbl.textContent = 'Asal Kampus';
+    else if (r === 'PKL') lbl.textContent = 'Asal Sekolah (SMK)';
+    else lbl.textContent = 'Keterangan / Divisi';
+  }
+
+  let curOrg = localStorage.getItem('bakl_org_' + u) || '';
+  let isActive = true;
+  if (u !== ADMIN_USER) {
+    const cloudU = await cloudGetUser(u);
+    const localU = users().find(x => x.u === u);
+    const uData = cloudU || localU;
+    if (uData) {
+      if (uData.org !== undefined) curOrg = uData.org;
+      isActive = uData.active !== false;
+    }
+  }
+  if (inp) inp.value = curOrg;
+  const st = $('#profStatus');
+  if (st) {
+    st.textContent = isActive ? 'Aktif' : 'Nonaktif';
+    st.className = 'status-pill ' + (isActive ? 'active' : 'inactive');
+  }
+
+  const all = await docAll();
+  const myDocs = all.filter(d => d.updatedBy === u || d.createdBy === u);
+  if ($('#profTot'))  $('#profTot').textContent = myDocs.length;
+  if ($('#profBuat')) $('#profBuat').textContent = myDocs.filter(d => d.type !== 'edit').length;
+  if ($('#profEdit')) $('#profEdit').textContent = myDocs.filter(d => d.type === 'edit').length;
+  renderBarChart(myDocs, '#profChart', 170);
+
+  const admPanel = $('#adminPanel');
+  if (admPanel) admPanel.classList.toggle('hidden', !isMainAdminUser());
+  if (isMainAdminUser()) await renderAdminPanel(all);
+}
+
+$('#btnSaveProfOrg')?.addEventListener('click', async () => {
+  const u = curUser();
+  const org = ($('#profOrgInput')?.value || '').trim();
+  const msg = $('#profOrgMsg');
+  localStorage.setItem('bakl_org_' + u, org);
+  if (u !== ADMIN_USER) {
+    const L = users();
+    const uData = (await cloudGetUser(u)) || L.find(x => x.u === u);
+    if (uData) {
+      uData.org = org;
+      const idx = L.findIndex(x => x.u === u);
+      if (idx >= 0) L[idx] = uData; else L.push(uData);
+      localStorage.setItem('bakl_users', JSON.stringify(L));
+      await cloudSaveUser(uData);
+    }
+  }
+  if (msg) {
+    msg.innerHTML = '<span class="ok">✓ Informasi profile tersimpan!</span>';
+    setTimeout(() => { if (msg) msg.textContent = ''; }, 2500);
+  }
+});
+
+async function renderAdminPanel(allDocs) {
+  const uList = await cloudGetAllUsers();
+  const tbody = $('#adminUserList');
+  if (tbody) {
+    const allAccounts = [{ u: ADMIN_USER, role: 'Admin', org: localStorage.getItem('bakl_org_' + ADMIN_USER) || 'PT PLN ICON PLUS', active: true, isMain: true }, ...uList];
+    tbody.innerHTML = allAccounts.map(acc => `
+      <tr>
+        <td><b>${esc(acc.u)}</b></td>
+        <td><span class="badge badge-buat">${esc(acc.role || 'Staff')}</span></td>
+        <td>${esc(acc.org || '—')}</td>
+        <td><span class="status-pill ${acc.active === false ? 'inactive' : 'active'}">${acc.active === false ? 'Nonaktif' : 'Aktif'}</span></td>
+        <td>${acc.isMain ? '<span class="mu">Admin Utama</span>' : `<button type="button" class="btn ${acc.active === false ? 'ok' : 'd'} sm" data-toggle-user="${esc(acc.u)}">${acc.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>`}</td>
+      </tr>
+    `).join('');
+  }
+
+  const apvBody = $('#adminApprovalList');
+  if (apvBody) {
+    const docs = (allDocs || await docAll()).filter(isNeedsApproval).sort((a,b) => (b.updated||0)-(a.updated||0));
+    apvBody.innerHTML = docs.map(d => {
+      const stBadge = d.approvalStatus === 'approved'
+        ? '<span class="approval-badge approved">✓ Approved</span>'
+        : d.approvalStatus === 'rejected'
+          ? '<span class="approval-badge rejected">✕ Ditolak</span>'
+          : '<span class="approval-badge pending">⏳ Pending</span>';
+      return `<tr>
+        <td>${new Date(d.updated||0).toLocaleString('id-ID')}</td>
+        <td><b>${esc(d.pa||'—')}</b></td>
+        <td>${esc(d.kedua?.nama||'—')}</td>
+        <td>${esc(d.updatedBy||d.createdBy||'—')} <span class="badge badge-buat">${esc(d.updatedRole||d.createdRole||'')}</span></td>
+        <td>${stBadge}</td>
+        <td class="row" style="gap:6px">
+          <button class="btn ok sm" data-apv-doc="${d.id}" data-apv-val="approved">✓ Approve</button>
+          <button class="btn d sm" data-apv-doc="${d.id}" data-apv-val="rejected">✕ Tolak</button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="mu" style="text-align:center;padding:14px">Belum ada dokumen dari Magang / PKL.</td></tr>';
+  }
+}
+
+$('#adminUserList')?.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-toggle-user]');
+  if (!btn || !isMainAdminUser()) return;
+  const targetU = btn.dataset.toggleUser;
+  const L = users();
+  const uData = (await cloudGetUser(targetU)) || L.find(x => x.u === targetU);
+  if (!uData) return;
+  uData.active = uData.active === false ? true : false;
+  const idx = L.findIndex(x => x.u === targetU);
+  if (idx >= 0) L[idx] = uData; else L.push(uData);
+  localStorage.setItem('bakl_users', JSON.stringify(L));
+  await cloudSaveUser(uData);
+  await renderAdminPanel();
+});
+
+$('#adminApprovalList')?.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-apv-doc]');
+  if (!btn || !isMainAdminUser()) return;
+  const all = await docAll();
+  const d = all.find(x => x.id === btn.dataset.apvDoc);
+  if (!d) return;
+  d.approvalStatus = btn.dataset.apvVal;
+  d.approvedBy = curUser();
+  d.approvedAt = Date.now();
+  await docPut(d);
+  const fresh = await docAll();
+  updateAdminNotifCount(fresh);
+  await renderAdminPanel(fresh);
+});
+
 $('#q').oninput = renderDB;
 $('#filterRole')?.addEventListener('change', renderDB);
 $('#exp').onclick = async () => {
@@ -1531,6 +1767,14 @@ $('#dbb').onclick = async e => {
   if(!d) return;
   if(b.dataset.a==='del'){
     if(confirm('Hapus dokumen ini dari database?')){ await docDel(d.id); renderDB(); renderDashboard(); }
+  } else if(b.dataset.a==='approve' || b.dataset.a==='reject'){
+    if (!isMainAdminUser()) return;
+    d.approvalStatus = b.dataset.a === 'approve' ? 'approved' : 'rejected';
+    d.approvedBy = curUser();
+    d.approvedAt = Date.now();
+    await docPut(d);
+    await renderDB();
+    await renderDashboard();
   } else if(b.dataset.a==='open'){
     D=d; D.sig={...SIG,...d.sig}; fill(); render(); switchTab('buat');
   } else if(b.dataset.a==='open-edit'){
