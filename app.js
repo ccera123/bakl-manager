@@ -379,6 +379,11 @@ let sidebarOpen = true;
 $('#sidebarToggle').onclick = () => {
   sidebarOpen = !sidebarOpen;
   $('#sidebar').classList.toggle('collapsed', !sidebarOpen);
+  $('#app').classList.toggle('sidebar-collapsed', !sidebarOpen);
+  setTimeout(() => {
+    if (!$('#t-buat')?.classList.contains('hidden')) fitSheetZoom();
+    if (!$('#t-scan')?.classList.contains('hidden')) fitScanZoom();
+  }, 200);
 };
 
 function switchTab(t) {

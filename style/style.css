@@ -435,14 +435,15 @@ header {
 }
 
 .sidebar-toggle {
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 5px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px;
-  border-radius: var(--r-sm);
+  padding: 7px;
+  border-radius: 8px;
+  transition: background var(--transition);
 }
 .sidebar-toggle:hover { background: var(--card-sub); }
 .sidebar-toggle span {
@@ -737,14 +738,19 @@ header {
   min-width: 0;
   margin-left: var(--sidebar-w);
   padding: calc(var(--header-h) + 20px) 24px 24px;
-  overflow-y: auto;
+  overflow-x: clip;
+  overflow-y: visible;
   min-height: 100vh;
+  transition: margin-left var(--transition);
   background:
     radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.14) 0%, transparent 42%),
     radial-gradient(circle at 88% 12%, rgba(255, 201, 38, 0.10) 0%, transparent 38%),
     radial-gradient(circle at 75% 85%, rgba(30, 117, 240, 0.12) 0%, transparent 45%),
     var(--bg);
 }
+#app.sidebar-collapsed #sidebar { transform: translateX(-100%); }
+#app.sidebar-collapsed header { left: 0; }
+#app.sidebar-collapsed #mainContent { margin-left: 0; }
 :root[data-theme="dark"] #mainContent {
   background:
     radial-gradient(circle at 15% 15%, rgba(7, 86, 201, 0.28) 0%, transparent 46%),
@@ -795,7 +801,7 @@ header {
 
 .foxit-workspace {
   display: grid;
-  grid-template-columns: 1fr 270px;
+  grid-template-columns: minmax(0, 1fr) 270px;
   gap: 12px;
   align-items: start;
 }
@@ -1188,7 +1194,7 @@ header {
    ===================================================================== */
 .grid {
   display: grid;
-  grid-template-columns: minmax(360px, 440px) 1fr;
+  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -1312,9 +1318,9 @@ header {
   flex-direction: column;
   gap: 10px;
   position: sticky;
-  top: 10px;
-  height: calc(100vh - var(--header-h) - 40px);
-  min-height: 540px;
+  top: calc(var(--header-h) + 14px);
+  height: calc(100vh - var(--header-h) - 28px);
+  min-height: 520px;
 }
 
 .pv-toolbar {
@@ -1975,9 +1981,16 @@ table.db {
   gap: 10px;
   height: calc(100vh - 240px);
   min-height: 520px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .foxit-ocr-drawer {
+  width: 245px;
+  flex: 0 0 245px;
+  max-height: 100%;
+  overflow-y: auto;
+}
   width: 320px;
   background: var(--card);
   border: 1px solid var(--bd);
@@ -1996,15 +2009,20 @@ table.db {
 
 .foxit-desk {
   flex: 1;
+  min-width: 0;
   background: var(--desk-bg);
   border-radius: var(--r-lg);
   overflow: auto;
   padding: 24px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  display: block;
+  text-align: center;
   box-shadow: inset 0 2px 8px rgba(0,0,0,.3);
   position: relative;
+}
+.foxit-desk .cvw {
+  margin: 0 auto;
+  text-align: left;
+}
 }
 
 .foxit-empty-state {
