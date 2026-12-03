@@ -152,6 +152,38 @@ async function docDel(id) {
   }
 }
 
+/* Realtime Cloud Auto-Sync (polling ringan id & updated tiap 4 detik + saat tab aktif) */
+let _lastCloudSig = null;
+let _cloudSyncBusy = false;
+async function syncCloudLive() {
+  if (_cloudSyncBusy) return;
+  if ($('#app')?.classList.contains('hidden')) return;
+  if (document.visibilityState !== 'visible') return;
+  if (!getCloudCfg()) return;
+  _cloudSyncBusy = true;
+  try {
+    const rows = await cloudReq('bakl_docs?select=id,updated&order=updated.desc');
+    const sig = (rows || []).map(r => `${r.id}:${r.updated}`).join('|');
+    if (_lastCloudSig !== null && sig !== _lastCloudSig) {
+      _lastCloudSig = sig;
+      if (!$('#t-db')?.classList.contains('hidden')) await renderDB();
+      else if (!$('#t-dash')?.classList.contains('hidden')) await renderDashboard();
+      else await docAll();
+    } else if (_lastCloudSig === null) {
+      _lastCloudSig = sig;
+    }
+  } catch (e) {
+    // Abaikan error sementara saat polling
+  } finally {
+    _cloudSyncBusy = false;
+  }
+}
+setInterval(syncCloudLive, 4000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncCloudLive();
+});
+window.addEventListener('focus', syncCloudLive);
+
 /* Cloud Settings Modal Handlers */
 $('#btnCloudCfg')?.addEventListener('click', () => {
   const cfg = getCloudCfg() || { url: '', anonKey: '' };
