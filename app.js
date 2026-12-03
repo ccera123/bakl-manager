@@ -2048,7 +2048,7 @@ function switchFoxitTool(t) {
   }
 
   syncPropsUI();
-  renderFoxitOverlay();
+  if (base) requestAnimationFrame(() => renderFoxitOverlay());
 }
 
 $$('.ftool-btn').forEach(btn => {
@@ -2629,15 +2629,86 @@ ov.addEventListener('mouseup', e => {
     }
   }
 });
+/* ------------------------------------------------------------------ Saved Cap & TTD Library */
+let foxitSavedSigs = [];
+
+async function loadSavedSigs() {
+  foxitSavedSigs = (await kvGet('sig_library')) || [];
+  // Also include any SIG slots from New Document if not yet in library
+  Object.values(SIG || {}).forEach(src => {
+    if (src && !foxitSavedSigs.some(x => x.src === src)) {
+      foxitSavedSigs.push({ id: 'sig_' + Date.now() + Math.random().toString(36).slice(2,5), src, name: 'Cap/TTD' });
+    }
+  });
+  renderSavedSigList();
+}
+
+async function saveToSigLibrary(src, name) {
+  if (!src) return;
+  if (!foxitSavedSigs.some(x => x.src === src)) {
+    foxitSavedSigs.unshift({ id: 'sig_' + Date.now(), src, name: name || 'Cap/TTD' });
+    if (foxitSavedSigs.length > 16) foxitSavedSigs.length = 16;
+    await kvSet('sig_library', foxitSavedSigs);
+  }
+  renderSavedSigList();
+}
+
+function renderSavedSigList() {
+  const wrap = $('#foxitSavedSigList');
+  if (!wrap) return;
+  if (!foxitSavedSigs.length) {
+    wrap.innerHTML = '<span class="mu" style="font-size:11px;grid-column:1/-1">Belum ada tersimpan.</span>';
+    return;
+  }
+  wrap.innerHTML = foxitSavedSigs.map(item => `
+    <div class="saved-sig-item" data-use-sig="${item.id}" title="Klik untuk langsung tempel ${esc(item.name)}">
+      <img src="${item.src}" alt="${esc(item.name)}">
+      <button type="button" class="saved-sig-del" data-del-lib="${item.id}" title="Hapus dari koleksi">✕</button>
+    </div>
+  `).join('');
+}
+
+$('#foxitSavedSigList')?.addEventListener('click', async e => {
+  const delBtn = e.target.closest('[data-del-lib]');
+  if (delBtn) {
+    e.stopPropagation();
+    foxitSavedSigs = foxitSavedSigs.filter(x => x.id !== delBtn.dataset.delLib);
+    await kvSet('sig_library', foxitSavedSigs);
+    renderSavedSigList();
+    return;
+  }
+  const card = e.target.closest('[data-use-sig]');
+  if (card) {
+    const item = foxitSavedSigs.find(x => x.id === card.dataset.useSig);
+    if (item) placeSignElement(item.src, item.name, true);
+  }
+});
+
+$('#btnLoadSavedSigBuat')?.addEventListener('click', async () => {
+  const saved = (await kvGet('sig')) || SIG || {};
+  if (!Object.values(saved).some(Boolean)) {
+    alert('Belum ada Cap/TTD tersimpan sebelumnya.');
+    return;
+  }
+  D.sig = { ...saved, ...D.sig };
+  Object.keys(saved).forEach(k => { if (!D.sig[k] && saved[k]) D.sig[k] = saved[k]; });
+  updateSigPreviews();
+  render();
+  autosave();
+});
+
+loadSavedSigs();
+
 /* ------------------------------------------------------------------ Fill & Sign Handlers */
-async function placeSignElement(dataUrl, label) {
+async function placeSignElement(dataUrl, label, alreadyClean = false) {
   label = label || 'Tanda Tangan';
   if (!base) {
     alert('Buka dokumen scan terlebih dahulu.');
     return;
   }
-  // Auto-clean background to pure transparent PNG
-  const cleanDataUrl = await removeBg(dataUrl);
+  // Auto-clean background to pure transparent PNG & save to reusable library
+  const cleanDataUrl = alreadyClean ? dataUrl : await removeBg(dataUrl);
+  await saveToSigLibrary(cleanDataUrl, label);
   const img = new Image();
   img.onload = () => {
     let w = img.naturalWidth || 160;

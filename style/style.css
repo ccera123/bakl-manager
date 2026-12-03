@@ -1779,18 +1779,38 @@ table.db {
   letter-spacing: 0.5px;
 }
 
+.hbtn-pill {
+  border-radius: 999px !important;
+  height: 36px;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.foxit-header .hbtn-pill,
+.foxit-ribbon .hbtn-pill {
+  height: 32px;
+  padding: 0 12px !important;
+}
+.hbtn-logout {
+  background: linear-gradient(135deg, #EF4444, #DC2626) !important;
+  color: #FFF !important;
+  border: 0 !important;
+}
+
 .ftool-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 1.5px solid transparent;
-  border-radius: var(--r-sm);
-  padding: 4px 8px;
-  min-width: 52px;
+  background: var(--card-sub);
+  border: 1.5px solid var(--bd);
+  border-radius: 14px;
+  padding: 6px 11px;
+  min-width: 62px;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   color: var(--tx);
   user-select: none;
 }
@@ -1801,16 +1821,58 @@ table.db {
 }
 
 .ftool-btn.on {
-  background: var(--pr-light);
-  border-color: var(--bd-focus);
-  color: var(--pr);
-  box-shadow: inset 0 0 0 1px var(--pr);
+  background: linear-gradient(135deg, #0756C9, #2E8BFF);
+  border-color: #0756C9;
+  color: #FFF;
+  box-shadow: 0 4px 12px rgba(7, 86, 201, 0.28);
 }
 
 .ftool-icon {
-  font-size: 18px;
-  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
 }
+
+.saved-sig-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.saved-sig-item {
+  position: relative;
+  background: #FFF;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.saved-sig-item:hover { border-color: var(--pr); transform: translateY(-1px); }
+.saved-sig-item img { max-width: 100%; max-height: 40px; object-fit: contain; }
+.saved-sig-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(220, 38, 38, 0.85);
+  color: #FFF;
+  font-size: 10px;
+  line-height: 16px;
+  padding: 0;
+  cursor: pointer;
+  display: none;
+}
+.saved-sig-item:hover .saved-sig-del { display: block; }
 
 .ftool-name {
   font-size: 10.5px;
