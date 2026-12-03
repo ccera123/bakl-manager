@@ -69,13 +69,13 @@
       <span></span><span></span><span></span>
     </button>
     <div class="header-search-wrap">
-      <span class="header-search-icon">🔍</span>
+      <svg class="ico header-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="globalSearch" type="search" placeholder="Cari dokumen, Nomor PA, atau nama perusahaan...">
     </div>
     <div class="header-spacer"></div>
     <div class="header-actions">
       <button type="button" class="btn g hbtn icon-only hbtn-pill hidden" id="adminNotifBtn" title="Dokumen Magang/PKL menunggu approval">
-        🔔<span class="notif-badge hidden" id="adminNotifCount">0</span>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notif-badge hidden" id="adminNotifCount">0</span>
       </button>
       <button class="btn g hbtn icon-only hbtn-pill" id="dashRefresh" title="Refresh data">↻</button>
       <div class="profile-menu-wrap" style="position:relative">
@@ -322,12 +322,12 @@
             <p class="page-sub">Isi formulir di bawah — pratinjau dokumen langsung terlihat di sebelah kanan</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
-            <button class="btn y hbtn-pill" id="dl" style="font-weight:700">⬇ Download PDF</button>
-            <button class="btn b hbtn-pill" id="dlWord" style="font-weight:700" title="Unduh dokumen terisi dalam format Microsoft Word (.doc / .docx)">📄 Download Word (.docx)</button>
-            <button class="btn ok hbtn-pill" id="btnSaveBuat" style="font-weight:700" title="Simpan dokumen ini ke Archive agar bisa dibuka kembali">💾 Simpan ke Database</button>
-            <a href="sample_docs/Template_BAKL.docx" download="Template_BAKL.docx" class="btn g hbtn-pill" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Unduh file master template Word (.docx) asli">📥 Template Asli (.docx)</a>
-            <button class="btn g hbtn-pill" id="newDoc">+ Dokumen Baru</button>
-            <button class="btn g hbtn-pill" id="btnBatchBuat" style="font-weight:700" title="Buat banyak dokumen BAKL sekaligus dengan isi sama dan No PA berbeda">📦 Buat Banyak</button>
+            <button class="btn y hbtn-pill" id="dl" style="font-weight:700"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg> Download PDF</button>
+            <button class="btn b hbtn-pill" id="dlWord" style="font-weight:700" title="Unduh dokumen terisi dalam format Microsoft Word (.doc / .docx)"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg> Download Word (.docx)</button>
+            <button class="btn ok hbtn-pill" id="btnSaveBuat" style="font-weight:700" title="Simpan dokumen ini ke Archive agar bisa dibuka kembali"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke-width="2.5"/></svg> Simpan ke Database</button>
+            <a href="sample_docs/Template_BAKL.docx" download="Template_BAKL.docx" class="btn g hbtn-pill" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px" title="Unduh file master template Word (.docx) asli"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg> Template Asli (.docx)</a>
+            <button class="btn g hbtn-pill" id="newDoc"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg> Dokumen Baru</button>
+            <button class="btn g hbtn-pill" id="btnBatchBuat" style="font-weight:700" title="Buat banyak dokumen BAKL sekaligus dengan isi sama dan No PA berbeda"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M8 6V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2"/><rect x="4" y="6" width="11" height="14" rx="1.5"/><path d="M7 10h5M7 13h5"/></svg> Buat Banyak</button>
             <span class="mu ok" id="saved"></span>
           </div>
         </div>
@@ -504,14 +504,14 @@
           </div>
           <div class="row" style="gap:8px">
             <label class="btn g sm hbtn-pill" style="position:relative;cursor:pointer">
-              <span>📁 Buka File Scan</span>
+              <span style="display:inline-flex;align-items:center;gap:5px"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg> Buka File Scan</span>
               <input type="file" id="pdfIn" accept="application/pdf,image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer">
             </label>
-            <button class="btn g sm hbtn-pill" id="btnOcrHelper" title="Bantuan baca teks dokumen otomatis">⚡ Baca OCR</button>
+            <button class="btn g sm hbtn-pill" id="btnOcrHelper" title="Bantuan baca teks dokumen otomatis"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Baca OCR</button>
             <button class="btn g sm hbtn-pill" id="btnEditAgingToggle" title="Hitung Aging PTL Otomatis"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14.5"/></svg> Hitung Aging</button>
-            <button class="btn g sm hbtn-pill" id="copyToCreate" title="Salin semua data yang terdeteksi ke formulir New Document">📋 Salin ke New Document</button>
-            <button class="btn ok sm hbtn-pill" id="btnSaveScan" style="font-weight:700" title="Simpan hasil edit ini ke Archive">💾 Simpan ke Archive</button>
-            <button class="btn y sm hbtn-pill" id="dl2" style="font-weight:700">⬇ Download PDF</button>
+            <button class="btn g sm hbtn-pill" id="copyToCreate" title="Salin semua data yang terdeteksi ke formulir New Document"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M8 6V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2"/><rect x="4" y="6" width="11" height="14" rx="1.5"/><path d="M7 10h5M7 13h5"/></svg> Salin ke New Document</button>
+            <button class="btn ok sm hbtn-pill" id="btnSaveScan" style="font-weight:700" title="Simpan hasil edit ini ke Archive"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke-width="2.5"/></svg> Simpan ke Archive</button>
+            <button class="btn y sm hbtn-pill" id="dl2" style="font-weight:700"><svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg> Download PDF</button>
           </div>
         </div>
 
