@@ -947,10 +947,11 @@ function render() {
 
   // FIX #3: Template persis, kolom label & nilai sejajar lurus, alamat Bandung 4021
   // FIX #4: Tanggal bold dan 1-9 diawali angka 0
+  const custInfo = [D.kedua?.nama, D.kedua?.alamat].filter(Boolean).join(' ');
   $('#sheet').innerHTML = `
 <img class="logo" src="${LOGO_SRC}" alt="PLN ICON PLUS">
 <h2>BERITA ACARA KENDALA LAPANGAN</h2>
-<p>Pada hari ini ${dt?B(HARI[dt.getDay()]):'……'} Tanggal ${dt?BD(pad0(dt.getDate())):'……'} Bulan ${dt?B(BLN_FULL[dt.getMonth()]):'……'} Tahun ${dt?B(dt.getFullYear()):'2026'} telah dilakukan pekerjaan aktivasi layanan <b>${esc(D.layanan || '…………')}</b></p>
+<p>Pada hari ini ${dt?B(HARI[dt.getDay()]):'……'} Tanggal ${dt?BD(pad0(dt.getDate())):'……'} Bulan ${dt?B(BLN_FULL[dt.getMonth()]):'……'} Tahun ${dt?B(dt.getFullYear()):'2026'} telah dilakukan pekerjaan aktivasi layanan <b>${esc(D.layanan || '…………')}${custInfo ? ` [${esc(custInfo)}]` : ''}</b></p>
 <p>No PA: ${esc(D.pa)}</p>
 
 <div class="meta-table">
